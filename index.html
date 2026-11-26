@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="theme-color" content="#0b111b" />
+  <meta name="theme-color" content="#f5f2e9" />
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("mf-theme")==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
   <meta name="description" content="Painel financeiro da família: despesas, parcelas e contas." />
   <title>Minhas Finanças — Família</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261126-1" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261126-2" />
   <script src="config.js?v=20261109-2"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="app.js?v=20261126-1" defer></script>
+  <script src="app.js?v=20261126-2" defer></script>
 </head>
 <body>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -28,6 +29,7 @@
       <button id="switchAccountButton" class="switch-account hidden" type="button">Usar outra conta Google</button>
       <p id="loginHint" class="login-hint">Acesso exclusivo para as contas autorizadas da família.</p>
       <div class="login-footer">🔒 Os registros são armazenados na Planilha Google privada.</div>
+      <button type="button" class="theme-toggle login-theme" id="loginThemeToggle" aria-label="Alternar tema">Tema escuro</button>
     </div>
   </section>
   <div id="app" class="app hidden">
@@ -51,6 +53,7 @@
             <button type="button" class="nav-link nav-sub-link" data-page="shopping" data-nav-key="shopping-history" data-shopping-view="history"><span class="nav-sub-dot"></span><span>Histórico de compras</span></button>
           </div>
         </div>
+        <button type="button" class="nav-link nav-root" data-page="reports" data-nav-key="reports"><span class="nav-icon" aria-hidden="true">▥</span><span class="nav-label">Relatórios</span></button>
       </nav>
       <div class="side-bottom"><div class="security-card"><span>✓</span><div><strong>Dados protegidos</strong><small>Acesso via Google</small></div></div><div class="side-account"><span class="avatar" id="sideAvatar">F</span><div><strong id="sideName">Família</strong><small>Conta autorizada</small></div><button id="logout" title="Sair">↪</button></div></div>
     </aside>
@@ -64,7 +67,7 @@
       </div>
     </div>
     <main class="workspace">
-      <header class="topbar"><div class="breadcrumb"><button id="menuToggle" aria-label="Abrir menu">☰</button><span>Início</span><span class="crumb-sep">/</span><strong id="crumb">Visão geral</strong></div><div class="top-right"><span class="online"><i></i> Conectado ao Google</span><button id="motionToggle" class="motion-toggle" type="button" aria-pressed="true" title="Ativar ou reduzir as animações do site">✨ Animações ligadas</button><span id="userAvatar" class="avatar">F</span></div></header>
+      <header class="topbar"><div class="breadcrumb"><button id="menuToggle" aria-label="Abrir menu">☰</button><span>Início</span><span class="crumb-sep">/</span><strong id="crumb">Visão geral</strong></div><div class="top-right"><span class="online"><i></i> Conectado ao Google</span><button id="themeToggle" type="button" class="theme-toggle" aria-label="Alternar tema">Tema escuro</button><button id="motionToggle" class="motion-toggle" type="button" aria-pressed="true" title="Ativar ou reduzir as animações do site">✨ Animações ligadas</button><span id="userAvatar" class="avatar">F</span></div></header>
       <div class="main-content">
         <div class="headline"><div><span class="overline">SEU PAINEL FINANCEIRO</span><h1 id="pageTitle">Bem-vindo às suas finanças <span>✦</span></h1><p id="pageSubtitle">Uma visão clara de tudo que acontece com o dinheiro da casa.</p></div><button id="newEntry" class="button main-button">＋ Novo lançamento</button></div>
         <div class="period-bar"><span>▦ &nbsp; Período de análise</span><div class="period-control"><button id="prevMonth" aria-label="Mês anterior">‹</button><strong id="monthLabel"></strong><button id="nextMonth" aria-label="Próximo mês">›</button></div><button id="currentMonth" class="text-action">Mês atual</button><button id="refresh" class="text-action refresh">↻ Atualizar</button></div>
@@ -117,8 +120,8 @@
               <div id="shoppingWorkspace" class="hidden">
                 <div class="shopping-editor-top"><label>Identificação da compra<input id="shoppingTitle" maxlength="100" placeholder="Ex.: Mercado de sábado" /></label><label>Data do cadastro<input id="shoppingDate" type="date" /></label></div>
                 <label class="shopping-category-field">Tipo de compra<select id="shoppingCategory" aria-label="Tipo de compra"><option value="Mercado e cozinha">Mercado e cozinha</option><option value="Saúde">Saúde</option><option value="Lanches">Lanches</option><option value="Refeição fora">Refeição fora</option><option value="Outros">Outros</option><option value="Moto">Moto</option></select><small class="shopping-category-help">Em Moto, registre gasolina, óleo, manutenção e possíveis reparos.</small></label>
-                <div class="shopping-items-title"><div><h3>Produtos comprados</h3><p>Informe os itens da compra realizada e os valores pagos.</p></div><span id="shoppingProgress">0 produtos</span></div>
-                <div class="shopping-items-table"><div class="shopping-items-head"><span>PRODUTO</span><span>QTD.</span><span>PREÇO PAGO/UN.</span><span>SUBTOTAL</span><span></span></div><div id="shoppingItems"></div></div>
+                <div class="shopping-items-title"><div><h3>Produtos comprados</h3><p>Informe o nome, a quantidade, a unidade de medida e o preço por unidade escolhida. Ex.: 2 kg de arroz a R$ 7,00/kg.</p></div><span id="shoppingProgress">0 produtos</span></div>
+                <div class="shopping-items-table"><div class="shopping-items-head"><span>PRODUTO</span><span>QTD.</span><span>UNIDADE</span><span>PREÇO POR MEDIDA</span><span>SUBTOTAL</span><span></span></div><div id="shoppingItems"></div></div>
                 <button type="button" id="shoppingAddItem" class="shopping-add-item">＋ Incluir produto comprado <span class="shopping-shortcut-hint">Atalho: Enter numérico ↵</span></button>
                 <div class="shopping-totals"><div class="shopping-real-total"><small>TOTAL PAGO NESTA COMPRA</small><strong id="shoppingActual">R$ 0,00</strong></div></div>
                 <div class="shopping-checkout"><h3 id="shoppingCheckoutTitle">Registrar a despesa da compra</h3><p id="shoppingCheckoutHelp">Confirme quem pagou e a data da compra já realizada. Todos os produtos informados formarão uma única despesa.</p><div class="shopping-checkout-fields"><label>Quem pagou?<select id="shoppingPayer"><option value="Crispim">Crispim</option><option value="Yasha">Yasha</option><option value="Ambos">Ambos</option></select></label><label>Forma de pagamento<select id="shoppingPayment"><option value="">Selecione...</option><option value="Pix">Pix</option><option value="Dinheiro">Dinheiro</option><option value="Débito">Cartão de débito</option><option value="Crédito">Cartão de crédito</option><option value="Transferência">Transferência</option><option value="Boleto">Boleto</option></select></label><label>Data da compra realizada<input id="shoppingPurchaseDate" type="date" /></label></div></div>
@@ -126,6 +129,16 @@
               </div>
             </div>
           </div>
+        </section>
+        <section id="reportPanel" class="page-feature report-feature hidden" aria-label="Relatórios de despesas e produtos">
+          <div class="report-toolbar"><div><span class="overline">CONTROLE DA CASA</span><h2>Relatório de gastos e abastecimento</h2><p>Despesas pagas, categorias e produtos em um só lugar.</p></div><button type="button" id="reportPrint" class="feature-action">Salvar / imprimir PDF</button></div>
+          <div class="report-controls"><label>Período<select id="reportMode"><option value="month">Mensal</option><option value="week">Semanal</option></select></label><label id="reportWeekField" class="hidden">Semana (domingo a sábado)<select id="reportWeek"></select></label><label>Categoria dos produtos<select id="reportCategory"></select></label><label>Buscar produto<input type="search" id="reportSearch" placeholder="Ex.: arroz, leite, carne"></label></div>
+          <p id="reportDates" class="report-dates"></p>
+          <div class="report-kpis"><article><span>TOTAL GASTO</span><strong id="reportTotal">R$ 0,00</strong><small>Despesas pagas no período</small></article><article><span>MERCADO E COZINHA</span><strong id="reportMarket">R$ 0,00</strong><small>Alimentação e mercado</small></article><article><span>DEMAIS CATEGORIAS</span><strong id="reportOther">R$ 0,00</strong><small>Todos os outros gastos</small></article><article><span>PERÍODO ANTERIOR</span><strong id="reportPrevious">R$ 0,00</strong><small id="reportChange"></small></article></div>
+          <div class="report-columns"><section class="report-card"><h3>Gastos por categoria</h3><p>Inclui despesas sem lista de produtos.</p><div id="reportCategories"></div></section><section class="report-card"><h3>Principais insumos</h3><p>Itens de mercado mais caros no período, com quantidades compradas.</p><div id="reportSupplies" class="report-supplies"></div></section></div>
+          <section class="report-card report-products"><div class="report-table-heading"><div><h3>Produtos comprados</h3><p>Quantidades consolidadas e preço médio ponderado por unidade.</p></div><strong id="reportSelection"></strong></div><div class="table-scroll"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Quantidade</th><th>Preço médio</th><th>Total</th></tr></thead><tbody id="reportProductRows"></tbody></table></div><p id="reportCoverage" class="report-note"></p><p id="reportUnitsNote" class="report-note"></p></section>
+          <section class="report-card"><h3>Despesas sem detalhamento de produtos</h3><p>Valores contabilizados no total financeiro, sem atribuir quantidades fictícias.</p><div class="table-scroll"><table><thead><tr><th>Descrição</th><th>Categoria</th><th>Data</th><th>Valor</th></tr></thead><tbody id="reportUnlinkedRows"></tbody></table></div></section>
+          <p class="report-note">As despesas são agrupadas pela data registrada no lançamento, não pela data de liquidação bancária. As quantidades representam compras, não consumo nem estoque. Semanas completas podem incluir dias do mês anterior ou seguinte.</p>
         </section>
         <section id="personalPanel" class="personal-panel hidden" aria-label="Resumo dos gastos pessoais"><div class="personal-intro"><div><span class="overline">UM CUIDADO COM CADA UM</span><h2>Nossos pequenos cuidados ✨</h2><p>Corte de cabelo, salão, unhas, autocuidado e outros gastos particulares.</p></div><label class="person-filter-label">Visualizar<select id="personalPersonFilter"><option value="todos">Todos</option><option value="Crispim">Crispim</option><option value="Yasha">Yasha</option></select></label></div><div class="personal-cards"><article class="personal-card crispim"><span class="personal-emoji">✂</span><small>GASTOS DO CRISPIM</small><strong id="personalCrispimTotal">R$ 0,00</strong></article><article class="personal-card yasha"><span class="personal-emoji">✿</span><small>GASTOS DA YASHA</small><strong id="personalYashaTotal">R$ 0,00</strong></article></div></section>
         <section class="panel records"><div class="panel-head records-head"><div><h3 id="recordsTitle">Lançamentos do mês</h3><p id="recordsSubtitle">Acompanhe e organize seus registros</p></div><div class="record-tools"><input id="search" type="search" placeholder="Buscar lançamento..." aria-label="Buscar lançamento"/><span id="recordCount" class="chip">0 registros</span></div></div><div class="table-scroll"><table><thead><tr><th>DESCRIÇÃO</th><th>CATEGORIA</th><th id="payerColumnTitle">QUEM PAGOU</th><th id="paymentColumnTitle">PAGAMENTO</th><th>DATA</th><th>VALOR</th><th>SITUAÇÃO</th><th>AÇÕES</th></tr></thead><tbody id="recordBody"></tbody></table><div id="emptyRecords" class="empty-records"><span>▤</span><strong id="emptyRecordsTitle">Nenhum lançamento neste mês</strong><p id="emptyRecordsDetail">Comece adicionando uma despesa.</p><button id="emptyAdd" class="subtle-button">＋ Adicionar lançamento</button></div></div></section>
