@@ -40,7 +40,7 @@ As colunas O:S acrescentam **Quem pagou**, **Forma de pagamento**, **Tipo de gas
 
 Formas de pagamento: Pix, Dinheiro, Débito, Crédito, Transferência, Boleto e Não informado. Nos registros históricos importados da planilha de setembro, a forma é marcada como Não informado, porque o arquivo original não contém essa informação.
 
-**Valores em reais:** nos formulários de receitas, despesas e compras, os campos monetários aceitam valores como `100`, `100,50` e `R$ 1.234,56`. Ao sair do campo, a exibição é padronizada como `R$ 100,00` ou `R$ 1.234,56`. Os valores são convertidos em centavos no navegador e continuam gravados como números na planilha, sem alterar dados antigos.
+**Valores em reais:** nos formulários de despesas e compras, os campos monetários aceitam valores como `100`, `100,50` e `R$ 1.234,56`. Ao sair do campo, a exibição é padronizada como `R$ 100,00` ou `R$ 1.234,56`. Os valores são convertidos em centavos no navegador e continuam gravados como números na planilha, sem alterar dados antigos.
 
 O cadastro de uma compra parcelada cria um registro por mês e divide os centavos sem perda de arredondamento. Contas recorrentes são registradas para os próximos 24 meses.
 
@@ -52,29 +52,24 @@ O usuário pode cadastrar uma compra do mercado já realizada e informar até 10
 
 O painel **Nosso limite de mercado**, dentro de Registro de compras, acompanha o teto de **R$ 250 por semana (domingo a sábado)** e **R$ 1.000 por mês**. Considera uma única vez os lançamentos de despesas **pagas** nas categorias Mercado e Alimentação, inclusive compras registradas pela lista de produtos. Mostra os valores usados e restantes, destacando excessos; é apenas informativo e não gera nem duplica lançamentos.
 
-**Importante:** **Salvar produtos** guarda o registro em andamento, mas não altera o saldo financeiro. Para contabilizar a despesa da compra já realizada, clique em **Registrar compra nas finanças**. A gravação usa uma requisição ao Google Sheets com a inclusão da despesa e a conclusão do registro na mesma operação, além de verificar previamente o ID da compra para reduzir o risco de duplicidade. Evite registrar simultaneamente a mesma compra em dois dispositivos.
+**Importante:** **Salvar produtos** guarda o registro em andamento, mas não cria uma despesa. Para contabilizar a despesa da compra já realizada, clique em **Registrar compra nas finanças**. A gravação usa uma requisição ao Google Sheets com a inclusão da despesa e a conclusão do registro na mesma operação, além de verificar previamente o ID da compra para reduzir o risco de duplicidade. Evite registrar simultaneamente a mesma compra em dois dispositivos.
 
 ## Áreas do site
 
-O menu lateral usa apenas quatro grupos principais, com submenus expansíveis: **Geral**; **Entrada de dinheiro** → Salários e Renda extra; **Contas** → Contas fixas, Parcelamentos e Gastos pessoais; **Registro de compras** → Nova compra e Histórico de compras. Clicar no título de um grupo abre sua visão geral, enquanto os subitens vão diretamente à área ou ao filtro correspondente. O extrato completo continua acessível pelo botão *Ver todos* na visão geral. As animações e o estado ativo acompanham as trocas de seção, inclusive no celular.
+O menu lateral usa apenas três grupos principais, com submenus expansíveis: **Geral**; **Contas** → Contas fixas, Parcelamentos e Gastos pessoais; **Registro de compras** → Nova compra e Histórico de compras. Clicar no título de um grupo abre sua visão geral, enquanto os subitens vão diretamente à área ou ao filtro correspondente. O extrato completo continua acessível pelo botão *Ver todos* na visão geral. As animações e o estado ativo acompanham as trocas de seção, inclusive no celular.
 
-- **Visão geral:** saldo inicial transportado dos meses anteriores, resultado do mês, saldo previsto para o próximo mês, saldo real efetivado, entradas, saídas, gráfico de categorias e prévia de até seis lançamentos.
-- **Lançamentos:** extrato completo do mês, pesquisa, filtros de receitas/despesas e edição dos registros.
-- **Salários e entradas:** área exclusiva para dinheiro já recebido, com **Todos os meses** (histórico integral das receitas) ou **Mês selecionado** (receitas daquele período). Quatro indicadores: total das receitas, salários, outras entradas e **saldo disponível** (receitas confirmadas menos despesas pagas até o mês selecionado). Não há mais o cartão redundante de "Já recebido" nem a previsão "Ainda a receber". Receitas novas são automaticamente marcadas como recebidas e não podem ser programadas como parcelas, recorrências ou lançadas com data futura. Exibe também o saldo transportado dos meses anteriores, totais por pessoa (Crispim, Yasha ou Ambos), filtros e botões de cadastro. Os registros continuam na mesma aba `Lancamentos`, sem cópias.
+- **Visão geral:** despesas totais, despesas pagas, pendências, progresso dos pagamentos, gráfico de categorias e prévia de até seis despesas.
+- **Lançamentos:** despesas do mês, pesquisa e edição dos registros.
 - **Registro de compras:** **Nova compra** abre somente o editor de produtos (sem a lista lateral), com quantidades, preços pagos e lançamento de uma despesa única. **Histórico de compras** prioriza a lista das compras anteriores e abre os detalhes quando um registro é selecionado. Em uma compra já finalizada, clique **Editar compra registrada** para corrigir produtos, quantidades, preços, identificação, pagador, forma de pagamento ou data. O botão **Salvar alterações** atualiza, em uma única operação da API, o registro da compra na aba `ListasCompras` e a despesa correspondente na aba `Lancamentos`, preservando o mesmo ID e sem criar uma segunda despesa. **Cancelar edição** descarta as mudanças. Antes de salvar, o site confere se os registros continuam correspondendo à versão carregada, evitando sobrescrever alterações detectadas em outro dispositivo. A data de cadastro original permanece inalterada. A visão geral reúne as duas áreas.
 - **Parcelamentos:** compras agrupadas, total, saldo pendente, barra de progresso, próximos vencimentos e controle individual de cada parcela.
 - **Contas fixas:** lista de vencimentos recorrentes e contas já classificadas como aluguel, energia, água, internet ou contas do mês, com totais e confirmação de pagamento por conta. Exibir uma conta nessa área não a transforma automaticamente em recorrente.
 - **Gastos pessoais:** despesas individuais de Crispim e Yasha, com filtros e totais separados.
 
-Os controles das páginas continuam usando a mesma Planilha Google privada. A aba extra `ListasCompras` armazena exclusivamente o detalhamento dos produtos de cada compra; a aba `Lancamentos` permanece como fonte das despesas e receitas, sem repetir cada produto como uma despesa individual.
+Os controles das páginas continuam usando a mesma Planilha Google privada. A aba extra `ListasCompras` armazena exclusivamente o detalhamento dos produtos de cada compra; a aba `Lancamentos` permanece como fonte das despesas, sem repetir cada produto como uma despesa individual.
 
-### Saldo transportado entre meses
+### Controle exclusivo de despesas
 
-O saldo inicial de um mês corresponde às **entradas menos as saídas de todos os meses anteriores**. O resultado previsto do mês é a diferença entre as entradas e despesas cadastradas naquele mês. A soma dos dois valores é o saldo previsto que seguirá para o mês seguinte. Por exemplo, R$ 2.000,00 em entradas menos R$ 1.500,00 em despesas de agosto geram R$ 500,00 de saldo inicial em setembro.
-
-Se o salário for recebido no final de outubro, o lançamento permanece em outubro, mas integra o **saldo inicial de novembro** e continua disponível no orçamento enquanto não for consumido por despesas. A área **Salários e entradas** mostra esse saldo mesmo quando não há nenhum novo salário cadastrado em novembro. Ao entrar no sistema, o calendário permanece no mês atual; não retorna automaticamente ao último mês que teve lançamentos.
-
-O transporte é um **cálculo automático**, não uma nova receita: nenhum salário ou gasto é copiado para a planilha, impedindo dupla contagem. Os saldos inicial e final são previsões que incluem lançamentos pendentes. O cartão **Saldo real acumulado** mostra apenas recebimentos marcados como *Recebido* e despesas marcadas como *Pago* até o mês escolhido. Como a planilha registra vencimento, mas não uma data separada de liquidação, pagamentos e recebimentos feitos com atraso ainda pertencem ao mês indicado no campo de data/vencimento.
+O site não cadastra nem exibe entradas de dinheiro. Registros antigos de receitas permanecem intactos na aba `Lancamentos`, mas são ignorados pelo aplicativo. As posições das linhas e o formato da planilha são preservados. O mês atual permanece selecionado ao entrar. O total de despesas inclui valores pagos e pendentes no mês de vencimento; o percentual de pagamento considera apenas os registros marcados como `Pago`.
 
 ## Experiência visual
 
