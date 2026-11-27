@@ -9,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261127-2" />
+  <link rel="stylesheet" href="style.css?v=20261127-3" />
   <script src="config.js?v=20261109-2"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="app.js?v=20261127-2" defer></script>
+  <script src="app.js?v=20261127-3" defer></script>
 </head>
 <body>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -129,11 +129,17 @@
           </div>
         </section>
         <section id="reportPanel" class="page-feature report-feature hidden" aria-label="Relatórios de despesas e produtos">
+          <section class="report-card supply-month-card" aria-label="Lista de abastecimento mensal">
+            <div class="supply-month-heading"><div><span class="overline">CONTROLE DE INSUMOS</span><h3>Abastecimento mensal</h3><p id="supplyMonthLabel"></p></div><label class="supply-average-label">Média dos meses anteriores<select id="supplyAverageRange"><option value="3">Últimos 3 meses</option><option value="6">Últimos 6 meses</option><option value="12">Últimos 12 meses</option></select></label></div>
+            <div class="supply-month-filters"><label>Categoria<select id="supplyCategory"><option value="all">Todas as categorias</option><option value="Mercado e cozinha" selected>Mercado e cozinha</option></select></label><label>Buscar item<input type="search" id="supplySearch" placeholder="Ex.: arroz, feijão, leite"></label></div>
+            <div class="supply-month-table-wrap"><table class="supply-month-table"><thead><tr><th>Produto</th><th>Comprado no mês</th><th>Média mensal anterior</th></tr></thead><tbody id="supplyMonthRows"></tbody></table></div>
+            <p class="report-note" id="supplyAverageNote"></p><p class="report-note">As quantidades compradas ajudam a estimar o consumo da casa, mas não medem estoque ou consumo real. Produtos sem unidade permanecem separados; corrija-os pelo histórico de compras.</p>
+          </section>
           <div class="report-toolbar"><div><span class="overline">CONTROLE DA CASA</span><h2>Relatório de gastos e abastecimento</h2><p>Despesas pagas, categorias e produtos em um só lugar.</p></div><button type="button" id="reportPrint" class="feature-action">Salvar / imprimir PDF</button></div>
           <div class="report-controls"><label>Período<select id="reportMode"><option value="month">Mensal</option><option value="week">Semanal</option></select></label><label id="reportWeekField" class="hidden">Semana (domingo a sábado)<select id="reportWeek"></select></label><label>Categoria dos produtos<select id="reportCategory"></select></label><label>Buscar produto<input type="search" id="reportSearch" placeholder="Ex.: arroz, leite, carne"></label></div>
           <p id="reportDates" class="report-dates"></p>
           <div class="report-kpis"><article><span>TOTAL GASTO</span><strong id="reportTotal">R$ 0,00</strong><small>Despesas pagas no período</small></article><article><span>MERCADO E COZINHA</span><strong id="reportMarket">R$ 0,00</strong><small>Alimentação e mercado</small></article><article><span>DEMAIS CATEGORIAS</span><strong id="reportOther">R$ 0,00</strong><small>Todos os outros gastos</small></article><article><span>PERÍODO ANTERIOR</span><strong id="reportPrevious">R$ 0,00</strong><small id="reportChange"></small></article></div>
-          <div class="report-columns"><section class="report-card"><h3>Gastos por categoria</h3><p>Inclui despesas sem lista de produtos.</p><div id="reportCategories"></div></section><section class="report-card"><h3>Principais insumos</h3><p>Itens de mercado mais caros no período, com quantidades compradas.</p><div id="reportSupplies" class="report-supplies"></div></section></div>
+          <div class="report-columns"><section class="report-card"><h3>Gastos por categoria</h3><p>Inclui despesas sem lista de produtos.</p><div id="reportCategories"></div></section></div>
           <section class="report-card report-products"><div class="report-table-heading"><div><h3>Produtos comprados</h3><p>Quantidades consolidadas e preço médio ponderado por unidade.</p></div><strong id="reportSelection"></strong></div><div class="table-scroll"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Quantidade</th><th>Preço médio</th><th>Total</th></tr></thead><tbody id="reportProductRows"></tbody></table></div><p id="reportCoverage" class="report-note"></p><p id="reportUnitsNote" class="report-note"></p></section>
           <section class="report-card"><h3>Despesas sem detalhamento de produtos</h3><p>Valores contabilizados no total financeiro, sem atribuir quantidades fictícias.</p><div class="table-scroll"><table><thead><tr><th>Descrição</th><th>Categoria</th><th>Data</th><th>Valor</th></tr></thead><tbody id="reportUnlinkedRows"></tbody></table></div></section>
           <p class="report-note">As despesas são agrupadas pela data registrada no lançamento, não pela data de liquidação bancária. As quantidades representam compras, não consumo nem estoque. Semanas completas podem incluir dias do mês anterior ou seguinte.</p>
