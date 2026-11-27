@@ -3,17 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="theme-color" content="#f5f2e9" />
-  <script>try{document.documentElement.dataset.theme=localStorage.getItem("mf-theme")==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
+  <meta name="theme-color" content="#f3f1eb" />
   <meta name="description" content="Painel financeiro da família: despesas, parcelas e contas." />
   <title>Minhas Finanças — Família</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261127-1" />
+  <link rel="stylesheet" href="style.css?v=20261127-2" />
   <script src="config.js?v=20261109-2"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="app.js?v=20261127-1" defer></script>
+  <script src="app.js?v=20261127-2" defer></script>
 </head>
 <body>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -29,7 +28,6 @@
       <button id="switchAccountButton" class="switch-account hidden" type="button">Usar outra conta Google</button>
       <p id="loginHint" class="login-hint">Acesso exclusivo para as contas autorizadas da família.</p>
       <div class="login-footer">🔒 Os registros são armazenados na Planilha Google privada.</div>
-      <button type="button" class="theme-toggle login-theme" id="loginThemeToggle" aria-label="Alternar tema">Tema escuro</button>
     </div>
   </section>
   <div id="app" class="app hidden">
@@ -55,7 +53,7 @@
         </div>
         <button type="button" class="nav-link nav-root" data-page="reports" data-nav-key="reports"><span class="nav-icon" aria-hidden="true">▥</span><span class="nav-label">Relatórios</span></button>
       </nav>
-      <div class="side-bottom"><div class="security-card"><span>✓</span><div><strong>Dados protegidos</strong><small>Acesso via Google</small></div></div><div class="side-account"><span class="avatar" id="sideAvatar">F</span><div><strong id="sideName">Família</strong><small>Conta autorizada</small></div><button id="logout" title="Sair da conta" aria-label="Sair da conta">↪</button></div></div>
+      <div class="side-bottom"><span class="header-online"><i></i> Conectado ao Google</span><div class="security-card"><span>✓</span><div><strong>Dados protegidos</strong><small>Acesso via Google</small></div></div><div class="side-account"><span class="avatar" id="sideAvatar">F</span><div><strong id="sideName">Família</strong><small>Conta autorizada</small></div><button id="logout" title="Sair da conta" aria-label="Sair da conta">↪</button></div></div>
     </aside>
     <div id="mobileBackdrop" class="mobile-backdrop hidden"></div>
     <div id="routeCurtain" class="route-curtain" aria-hidden="true">
@@ -67,7 +65,7 @@
       </div>
     </div>
     <main class="workspace">
-      <header class="topbar"><div class="breadcrumb"><button id="menuToggle" aria-label="Abrir menu">☰</button><span>Início</span><span class="crumb-sep">/</span><strong id="crumb">Visão geral</strong></div><div class="top-right" id="headerControls"><span class="online"><i></i> Conectado ao Google</span><button id="themeToggle" type="button" class="theme-toggle" aria-label="Alternar tema">Tema escuro</button><button id="motionToggle" class="motion-toggle" type="button" aria-pressed="true" title="Ativar ou reduzir as animações do site">✨ Animações ligadas</button><span id="userAvatar" class="avatar" aria-hidden="true">F</span></div></header>
+      <header class="topbar"><div class="breadcrumb"><button id="menuToggle" aria-label="Abrir menu">☰</button><span>Início</span><span class="crumb-sep">/</span><strong id="crumb">Visão geral</strong></div><div class="top-right"><span class="online"><i></i> Conectado ao Google</span></div></header>
       <div class="main-content">
         <div class="headline"><div><span class="overline">SEU PAINEL FINANCEIRO</span><h1 id="pageTitle">Bem-vindo às suas finanças <span>✦</span></h1><p id="pageSubtitle">Uma visão clara de tudo que acontece com o dinheiro da casa.</p></div><button id="newEntry" class="button main-button">＋ Novo lançamento</button></div>
         <div class="period-bar"><span>▦ &nbsp; Período de análise</span><div class="period-control"><button id="prevMonth" aria-label="Mês anterior">‹</button><strong id="monthLabel"></strong><button id="nextMonth" aria-label="Próximo mês">›</button></div><button id="currentMonth" class="text-action">Mês atual</button><button id="refresh" class="text-action refresh">↻ Atualizar</button></div>

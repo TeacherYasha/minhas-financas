@@ -110,8 +110,8 @@
     if(page==='shopping')renderShopping();
     if(page==='reports')renderReports();
   }
-  function showLoggedOut() {token='';tokenExpires=0;profile=null;entries=[];shoppingDataReady=false;shoppingLists=[];shoppingDraft=null;shoppingDirty=false;shoppingEditingFinalized=false;shoppingEditSnapshot=null;clearTimeout(shoppingSaveTimer);clearTimeout(navSwapTimer);clearTimeout(navCleanTimer);clearTimeout(navDetailTimer);navSequence++;$('.main-content').classList.remove('page-leaving','page-pre-enter','page-entering');$('#routeCurtain').className='route-curtain';initialMonthResolved=false;$('#app').classList.add('hidden');$('#login').classList.remove('hidden');updateLoginOptions();}
-  function showLoggedIn() {$('#login').classList.add('hidden');$('#app').classList.remove('hidden');const name=profile?.name||profile?.email?.split('@')[0]||'Família';$('#sideName').textContent=name.split(' ')[0];$('#sideAvatar').textContent=name.charAt(0).toUpperCase();$('#userAvatar').textContent=name.charAt(0).toUpperCase();requestAnimationFrame(()=>syncNavIndicator(true));}
+  function showLoggedOut() {token='';tokenExpires=0;profile=null;entries=[];shoppingDataReady=false;shoppingLists=[];shoppingDraft=null;shoppingDirty=false;shoppingEditingFinalized=false;shoppingEditSnapshot=null;clearTimeout(shoppingSaveTimer);clearTimeout(navSwapTimer);clearTimeout(navCleanTimer);clearTimeout(navDetailTimer);navSequence++;$('.main-content').classList.remove('page-leaving','page-pre-enter','page-entering','page-soft-enter');$('#routeCurtain').className='route-curtain';initialMonthResolved=false;$('#app').classList.add('hidden');$('#login').classList.remove('hidden');updateLoginOptions();}
+  function showLoggedIn() {$('#login').classList.add('hidden');$('#app').classList.remove('hidden');const name=profile?.name||profile?.email?.split('@')[0]||'Família';$('#sideName').textContent=name.split(' ')[0];$('#sideAvatar').textContent=name.charAt(0).toUpperCase();requestAnimationFrame(()=>syncNavIndicator(true));}
   function isYashaAccount() {return ['yashasantos10@gmail.com','yashamsantos@gmail.com'].includes(String(profile?.email||'').trim().toLowerCase());}
   async function login(forceAccountSelection=false) {
     if(!CONFIG.GOOGLE_CLIENT_ID || CONFIG.GOOGLE_CLIENT_ID.includes('CONFIGURAR_')) {toast('Falta configurar o Client ID Google. O site ainda está em preparação.',true);return;}
@@ -773,33 +773,7 @@
       actions.append(status,edit);card.append(icon,info,amount,actions);container.append(card);
     }
   }
-  const MOTION_KEY='minhas-financas:preferencia-animacoes';
-  let motionChoiceInMemory=null;
-  function motionChoice(){if(motionChoiceInMemory)return motionChoiceInMemory;try{return localStorage.getItem(MOTION_KEY)||'auto';}catch{return 'auto';}}
-  const reducedMotion=()=>{
-    const choice=motionChoice();
-    return choice==='off'||(choice!=='on'&&window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true);
-  };
-  function updateMotionControl(){
-    const choice=motionChoice(),active=!reducedMotion(),button=$('#motionToggle');
-    document.body.classList.toggle('motion-enabled',choice==='on');
-    document.body.classList.toggle('motion-disabled',choice==='off');
-    button.textContent=choice==='auto'?'✨ Forçar animações':active?'✨ Animações ligadas':'✨ Ativar animações';
-    button.setAttribute('aria-pressed',String(active));
-    button.dataset.active=String(active);
-    button.title=choice==='auto'?'Clique para forçar as animações, independentemente da configuração do Windows':active?'Clique para reduzir as animações':'Clique para ativar as animações mesmo se o Windows estiver reduzindo movimentos';
-  }
-  function toggleMotion(){
-    const next=motionChoice()==='auto'?'on':reducedMotion()?'on':'off';
-    motionChoiceInMemory=next;
-    try{localStorage.setItem(MOTION_KEY,next);}catch{}
-    clearTimeout(navSwapTimer);clearTimeout(navCleanTimer);clearTimeout(navDetailTimer);navSequence++;
-    $('.main-content').classList.remove('page-leaving','page-pre-enter','page-entering');
-    $('#routeCurtain').className='route-curtain';
-    syncNavMenu();
-    updateMotionControl();
-    toast(next==='on'?'Animações ativadas para este navegador. Experimente trocar de aba.':'Animações reduzidas neste navegador.');
-  }
+  const reducedMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
   const navTheme = {
     reports:['#42583b','#e4d7ac'],overview:['#42583b','#e4d7ac'],entries:['#244c61','#86dafa'],shopping:['#235246','#a6f7d7'],
     installments:['#493c62','#d7a8ff'],recurring:['#554330','#ffd29a'],personal:['#553a54','#f6bbdf']
@@ -879,56 +853,19 @@
     openNavGroup(navKeyGroups[navSelection]||null);
     syncNavMenu();
     $('#sidebar').classList.remove('open');$('#mobileBackdrop').classList.add('hidden');
-    const content=$('.main-content'),curtain=$('#routeCurtain');
-    const activeCurtain=curtain.classList.contains('is-active');
-    clearTimeout(navSwapTimer);clearTimeout(navCleanTimer);clearTimeout(navDetailTimer);
-    content.classList.remove('page-pre-enter','page-entering');
-    const sequence=++navSequence;
-    const swap=()=>{
-      if(sequence!==navSequence)return;
-      page=next;render();
+    const content=$('.main-content'),changed=page!==next;
+    clearTimeout(navSwapTimer);clearTimeout(navCleanTimer);clearTimeout(navDetailTimer);navSequence++;
+    content.classList.remove('page-leaving','page-pre-enter','page-entering','page-soft-enter');
+    $('#routeCurtain').className='route-curtain';
+    page=next;render();
+    if(changed){
       if(window.scrollY>80)window.scrollTo({top:0,behavior:reducedMotion()?'auto':'smooth'});
-      if((next==='shopping'||next==='reports')&&authValid())loadShoppingLists().catch(error=>toast(error.message,true));
-      if(reducedMotion())return;
-      content.classList.remove('page-leaving');
-      content.classList.add('page-pre-enter');
-      void content.offsetWidth; // força o estado inicial para a transição CSS ser visível
-      content.classList.remove('page-pre-enter');
-      content.classList.add('page-entering');
-      curtain.classList.remove('is-covering');
-      curtain.classList.add('is-revealing');
-      navDetailTimer=setTimeout(()=>{if(sequence===navSequence)revealPageDetails(next);},160);
-      navCleanTimer=setTimeout(()=>{
-        if(sequence!==navSequence)return;
-        content.classList.remove('page-entering');curtain.className='route-curtain';
-      },600);
-    };
-    if(page===next){
-      curtain.className='route-curtain';
-      content.classList.remove('page-leaving','page-pre-enter','page-entering');
-      render();
-      requestAnimationFrame(()=>revealPageDetails(next));
-      return;
+      if(!reducedMotion()){
+        void content.offsetWidth;content.classList.add('page-soft-enter');
+        navCleanTimer=setTimeout(()=>content.classList.remove('page-soft-enter'),180);
+      }
     }
-    if(reducedMotion()){
-      curtain.className='route-curtain';
-      content.classList.remove('page-leaving','page-pre-enter','page-entering');
-      swap();return;
-    }
-    const [icon,label]=routeLabels[next];
-    $('#routeCurtainIcon').textContent=icon;
-    $('#routeCurtainLabel').textContent=label;
-    curtain.style.setProperty('--route-accent','#ded1a5');
-    content.classList.add('page-leaving');
-    if(activeCurtain){
-      curtain.classList.remove('is-revealing');curtain.classList.add('is-covering');
-      navSwapTimer=setTimeout(swap,180);
-    }else{
-      curtain.className='route-curtain is-active';
-      void curtain.offsetWidth;
-      curtain.classList.add('is-covering');
-      navSwapTimer=setTimeout(swap,350);
-    }
+    if((next==='shopping'||next==='reports')&&authValid())loadShoppingLists().catch(error=>toast(error.message,true));
   }
 
   let reportMode='month',reportWeekStart='',reportMonth='',shoppingDataReady=false;
@@ -983,17 +920,6 @@
     $('#reportCoverage').textContent=(!shoppingDataReady?'Atenção: detalhes de compras ainda não carregados ou indisponíveis. ':'')+'Produtos detalhados: '+money(snapshot.detail)+' · Despesas sem detalhamento: '+money(unlinkedTotal)+(snapshot.mismatch?' · Atenção: '+snapshot.mismatch+' compra(s) com divergência entre os produtos e a despesa vinculada; o total financeiro usa a despesa.':'');
     $('#reportUnitsNote').textContent=snapshot.unknown?snapshot.unknown+' item(ns) antigos sem unidade de medida. Edite as compras no histórico para corrigir. Quantidades sem medida não são somadas a kg, litros ou unidades.':'Medidas compatíveis são consolidadas: g em kg, ml em L e dúzias em unidades.';
   }
-  function updateTheme(){
-    const dark=document.documentElement.dataset.theme==='dark';
-    for(const id of ['themeToggle','loginThemeToggle']){const el=$('#'+id);el.textContent=dark?'☀ Tema claro':'☾ Tema escuro';el.setAttribute('aria-pressed',String(dark));}
-    document.querySelector('meta[name="theme-color"]').content=dark?'#1d261e':'#f5f2e9';
-  }
-  function toggleTheme(){
-    const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;
-    try{localStorage.setItem('mf-theme',theme);}catch{}
-    updateTheme();
-  }
-
   function render(){
     $('#monthLabel').textContent=monthLabel(month);$('#summaryMonth').textContent=monthLabel(month);
     const current=entries.filter(e=>e.due.startsWith(month));
@@ -1071,20 +997,9 @@
   }
 
   function setupHeaderLayout(){
-    const wide=window.matchMedia('(min-width: 1120px)'),horizontal=window.matchMedia('(min-width: 901px)');
-    const controls=$('#headerControls'),sidebar=$('#sidebar'),topbar=$('.topbar'),nav=$('#nav');
-    function placeControls(){
-      if(wide.matches){sidebar.insertBefore(controls,$('.side-bottom'));}
-      else if(controls.parentElement!==topbar){topbar.append(controls);}
-    }
-    placeControls();
-    if(wide.addEventListener)wide.addEventListener('change',placeControls);else wide.addListener(placeControls);
-    function closeDesktopMenu(){
-      if(horizontal.matches){openNavGroup(null);syncNavMenu();}
-    }
-    nav.addEventListener('click',event=>{
-      if(event.target.closest('.nav-sub-link'))closeDesktopMenu();
-    });
+    const horizontal=window.matchMedia('(min-width: 901px)'),nav=$('#nav');
+    function closeDesktopMenu(){if(horizontal.matches){openNavGroup(null);syncNavMenu();}}
+    nav.addEventListener('click',event=>{if(event.target.closest('.nav-sub-link'))closeDesktopMenu();});
     document.addEventListener('click',event=>{if(horizontal.matches&&!nav.contains(event.target))closeDesktopMenu();});
     document.addEventListener('keydown',event=>{if(event.key==='Escape')closeDesktopMenu();});
   }
@@ -1096,7 +1011,7 @@
     $('#search').addEventListener('input',render);
     $('#nav').addEventListener('click',event=>{
       const b=event.target.closest('button[data-page]');if(!b)return;
-      navClickRipple(b,event);
+
       const key=b.dataset.navKey,next=b.dataset.page,group=b.dataset.groupToggle;
       if(group&&navSelection===key&&b.closest('.nav-group').classList.contains('open')){
         openNavGroup(null);syncNavMenu();return;
@@ -1111,8 +1026,6 @@
       navigateTo(next,key);
     });
     $('.side-brand').addEventListener('click',event=>{event.preventDefault();navigateTo('overview');});
-    $('#motionToggle').addEventListener('click',toggleMotion);
-    $('#themeToggle').addEventListener('click',toggleTheme);$('#loginThemeToggle').addEventListener('click',toggleTheme);
     $('#reportMode').addEventListener('change',()=>{reportMode=$('#reportMode').value;renderReports();});
     $('#reportWeek').addEventListener('change',()=>{reportWeekStart=$('#reportWeek').value;renderReports();});
     $('#reportCategory').addEventListener('change',renderReports);$('#reportSearch').addEventListener('input',renderReports);
@@ -1147,6 +1060,6 @@
   $('#payer').add(new Option('Ambos','Ambos'));
   $('#payment').prepend(new Option('Selecione...',''));$('#payment').required=true;
   const viewAllButton=createCell('button','Ver todos →','view-all-button');viewAllButton.id='viewAllEntries';viewAllButton.type='button';$('.record-tools').append(viewAllButton);
-  prepareBRLField($('#amount'));setupNavMotion();attach();setupHeaderLayout();updateTheme();updateLoginOptions();updateMotionControl();updateScope();updateFormHints();$('#dueDate').value=nowISO();render();
+  prepareBRLField($('#amount'));setupNavMotion();attach();setupHeaderLayout();updateLoginOptions();updateScope();updateFormHints();$('#dueDate').value=nowISO();render();
   if(!CONFIG.GOOGLE_CLIENT_ID||CONFIG.GOOGLE_CLIENT_ID.startsWith('CONFIGURAR_')){$('#loginHint').textContent='Aguardando configuração do login Google para ativar o site.';$('#loginButton').disabled=true;}
 })();
