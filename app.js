@@ -1009,10 +1009,10 @@
     const titles={reports:"Relatório de despesas",overview:'Últimas despesas',entries:'Despesas do mês',shopping:'Compras registradas',installments:'Parcelas do mês',recurring:'Contas fixas do mês',personal:'Gastos pessoais do mês'};
     const crumbs={reports:"Relatórios",overview:'Visão geral',entries:'Contas',shopping:'Registrar compras',installments:'Parcelamentos',recurring:'Contas fixas',personal:'Gastos pessoais'};
     const subtitles={reports:"Gastos e abastecimento",overview:'Uma prévia das despesas mais recentes',entries:'Pesquise e gerencie suas despesas',shopping:'Produtos e valores de compras já realizadas',installments:'Controle de parcelas',recurring:'Vencimentos das contas fixas',personal:'Seus cuidados individuais'};
-    const headings={reports:"Relatórios da casa",overview:'Bem-vindo às suas finanças ✦',entries:'Contas e despesas ✦',shopping:'Sua compra detalhada 🛒',installments:'Compras sem surpresas ◷',recurring:'As contas da casa em dia ✓',personal:'Um espaço para cada um ♡'};
+    const headings={reports:"Relatórios da casa",overview:'Visão geral',entries:'Contas e despesas',shopping:'Registro de compras',installments:'Parcelamentos',recurring:'Contas fixas',personal:'Gastos pessoais'};
     const descriptions={reports:"Veja quanto gastaram e quais produtos compraram em cada semana ou mês.",overview:'Acompanhe os gastos da casa, os pagamentos e as despesas pendentes.',entries:'Todas as despesas da casa em um só lugar.',shopping:'Informe os produtos adquiridos e registre o total pago em uma única despesa.',installments:'Veja o progresso de cada compra e as próximas parcelas.',recurring:'Acompanhe o que vence e confirme os pagamentos do mês.',personal:'Autocuidado e despesas individuais, com tudo organizado por pessoa.'};
-    if(page==='shopping'&&shoppingView==='new'){headings.shopping='Nova compra 🛒';descriptions.shopping='Registre os produtos adquiridos, com quantidades e preços pagos.';crumbs.shopping='Nova compra';}
-    if(page==='shopping'&&shoppingView==='history'){headings.shopping='Histórico de compras ✦';descriptions.shopping='Consulte compras anteriores e os produtos de cada registro.';crumbs.shopping='Histórico de compras';}
+    if(page==='shopping'&&shoppingView==='new'){headings.shopping='Nova compra';descriptions.shopping='Registre os produtos adquiridos, com quantidades e preços pagos.';crumbs.shopping='Nova compra';}
+    if(page==='shopping'&&shoppingView==='history'){headings.shopping='Histórico de compras';descriptions.shopping='Consulte compras anteriores e os produtos de cada registro.';crumbs.shopping='Histórico de compras';}
     $('#recordsTitle').textContent=titles[page];$('#crumb').textContent=crumbs[page];
     $('#recordsSubtitle').textContent=subtitles[page];
     $('#pageTitle').textContent=headings[page];
@@ -1069,6 +1069,26 @@
       tr.append(nameTd,catTd,payerTd,paymentTd,dateTd,amountTd,statusTd,actions);tbody.append(tr);
     }
   }
+
+  function setupHeaderLayout(){
+    const wide=window.matchMedia('(min-width: 1120px)'),horizontal=window.matchMedia('(min-width: 901px)');
+    const controls=$('#headerControls'),sidebar=$('#sidebar'),topbar=$('.topbar'),nav=$('#nav');
+    function placeControls(){
+      if(wide.matches){sidebar.insertBefore(controls,$('.side-bottom'));}
+      else if(controls.parentElement!==topbar){topbar.append(controls);}
+    }
+    placeControls();
+    if(wide.addEventListener)wide.addEventListener('change',placeControls);else wide.addListener(placeControls);
+    function closeDesktopMenu(){
+      if(horizontal.matches){openNavGroup(null);syncNavMenu();}
+    }
+    nav.addEventListener('click',event=>{
+      if(event.target.closest('.nav-sub-link'))closeDesktopMenu();
+    });
+    document.addEventListener('click',event=>{if(horizontal.matches&&!nav.contains(event.target))closeDesktopMenu();});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape')closeDesktopMenu();});
+  }
+
   function attach(){$('#loginButton').addEventListener('click',()=>login());$('#switchAccountButton').addEventListener('click',()=>login(true));$('#logout').addEventListener('click',logout);$('#newEntry').addEventListener('click',()=>openModal());$('#emptyAdd').addEventListener('click',()=>openModal());$('#newExpense').addEventListener('click',()=>openModal('Saída'));
     $('#addInstallment').addEventListener('click',newInstallment);$('#addRecurring').addEventListener('click',newRecurring);
     $('#viewAllEntries').addEventListener('click',()=>{navigateTo('entries','accounts');});
@@ -1127,6 +1147,6 @@
   $('#payer').add(new Option('Ambos','Ambos'));
   $('#payment').prepend(new Option('Selecione...',''));$('#payment').required=true;
   const viewAllButton=createCell('button','Ver todos →','view-all-button');viewAllButton.id='viewAllEntries';viewAllButton.type='button';$('.record-tools').append(viewAllButton);
-  prepareBRLField($('#amount'));setupNavMotion();attach();updateTheme();updateLoginOptions();updateMotionControl();updateScope();updateFormHints();$('#dueDate').value=nowISO();render();
+  prepareBRLField($('#amount'));setupNavMotion();attach();setupHeaderLayout();updateTheme();updateLoginOptions();updateMotionControl();updateScope();updateFormHints();$('#dueDate').value=nowISO();render();
   if(!CONFIG.GOOGLE_CLIENT_ID||CONFIG.GOOGLE_CLIENT_ID.startsWith('CONFIGURAR_')){$('#loginHint').textContent='Aguardando configuração do login Google para ativar o site.';$('#loginButton').disabled=true;}
 })();
