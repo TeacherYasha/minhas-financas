@@ -435,7 +435,14 @@
         if(nameText===productNameKey(original))name=original.charAt(0).toLocaleUpperCase('pt-BR')+original.slice(1);
       }
     }
-    return {name:name||original,qty,unit,original};
+    // Padrão confirmado pela família: registros antigos "Arroz" e
+    // "Arroz Faccio", sem medida nem tamanho no nome, valem 1 kg por unidade.
+    // Não aplica a outras marcas, produtos, medidas explícitas ou nomes ambíguos.
+    const assumedRiceKg=!explicitUnit&&matches.length===0&&!ambiguous&&
+      productNameKey(name)==='arroz'&&/^(arroz|arroz faccio)$/.test(text)&&
+      Number.isInteger(item.qty)&&item.qty>0;
+    if(assumedRiceKg){qty=item.qty;unit='kg';}
+    return {name:name||original,qty,unit,original,assumedRiceKg};
   }
   const reportProductMatches=(p,q)=>!q||productNameKey(p.name).includes(q)||(p.originals||[]).some(n=>productNameKey(n).includes(q));
 
@@ -460,11 +467,11 @@
       linked.add(e.id);
       let itemTotal=0;
       for(const item of items){
-        const {name,qty,unit,original}=normalizeReportProduct(item);
+        const {name,qty,unit,original,assumedRiceKg}=normalizeReportProduct(item);
         const cents=Math.round(item.qty*item.unitCents);
         const key=JSON.stringify([cat,productNameKey(name),unit]);
-        if(!products.has(key))products.set(key,{name,category:cat,unit,qty:0,cents:0,count:0,originals:[]});
-        const p=products.get(key);p.qty+=qty;p.cents+=cents;p.count++;if(!p.originals.includes(original))p.originals.push(original);
+        if(!products.has(key))products.set(key,{name,category:cat,unit,qty:0,cents:0,count:0,originals:[],assumedRiceCount:0,assumedRiceQty:0});
+        const p=products.get(key);p.qty+=qty;p.cents+=cents;p.count++;if(!p.originals.includes(original))p.originals.push(original);if(assumedRiceKg){p.assumedRiceCount++;p.assumedRiceQty+=qty;}
         if(!unit)totals.unknown++;
         itemTotal+=cents;
       }
@@ -991,7 +998,9 @@
             const detail=createCell('details',null,'supply-originals'),summary=createCell('summary',p.name),source=createCell('div',null,'supply-original-names');
       source.append(createCell('small','Nomes registrados ('+p.count+' lançamento(s))'));
       for(const original of p.originals||[])source.append(createCell('span',original));
+      if(p.assumedRiceCount)source.append(createCell('small',displayQty(p.assumedRiceQty)+' kg de '+p.assumedRiceCount+' registro(s) antigo(s) sem medida, pelo padrão de 1 kg por unidade de arroz.'));
       detail.append(summary,source);name.append(detail,createCell('small',p.category));
+      if(p.assumedRiceCount)name.append(createCell('small','Inclui '+displayQty(p.assumedRiceQty)+' kg pelo padrão de 1 kg/un.'));
       tr.append(name,qty);body.append(tr);
     }
   }

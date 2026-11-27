@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="style.css?v=20261127-5" />
   <script src="config.js?v=20261109-2"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="app.js?v=20261127-5" defer></script>
+  <script src="app.js?v=20261127-6" defer></script>
 </head>
 <body>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -133,7 +133,7 @@
             <div class="supply-month-heading"><div><span class="overline">CONTROLE DE INSUMOS</span><h3>Abastecimento mensal</h3><p id="supplyMonthLabel"></p></div></div>
             <div class="supply-month-filters"><label>Categoria<select id="supplyCategory"><option value="all">Todas as categorias</option><option value="Mercado e cozinha" selected>Mercado e cozinha</option></select></label><label>Buscar item<input type="search" id="supplySearch" placeholder="Ex.: arroz, feijão, leite"></label></div>
             <div class="supply-month-table-wrap"><table class="supply-month-table"><thead><tr><th>Produto</th><th>Total comprado no mês</th></tr></thead><tbody id="supplyMonthRows"></tbody></table></div>
-            <p class="report-note">Nomes equivalentes são agrupados automaticamente. Clique em um produto para conferir os nomes originais. Para corrigir um agrupamento, edite a compra no histórico. Quantidades representam compras, não estoque ou consumo real.</p>
+            <p class="report-note">Nomes equivalentes são agrupados automaticamente. Clique em um produto para conferir os nomes originais. Para corrigir um agrupamento, edite a compra no histórico. Arroz e Arroz Faccio antigos sem medida usam o padrão de 1 kg por unidade; medidas cadastradas têm prioridade. Quantidades representam compras, não estoque ou consumo real.</p>
           </section>
           <div class="report-toolbar"><div><span class="overline">CONTROLE DA CASA</span><h2>Relatório de gastos e abastecimento</h2><p>Despesas pagas, categorias e produtos em um só lugar.</p></div><button type="button" id="reportPrint" class="feature-action">Salvar / imprimir PDF</button></div>
           <div class="report-controls"><label>Período<select id="reportMode"><option value="month">Mensal</option><option value="week">Semanal</option></select></label><label id="reportWeekField" class="hidden">Semana (domingo a sábado)<select id="reportWeek"></select></label><label>Categoria dos produtos<select id="reportCategory"></select></label><label>Buscar produto<input type="search" id="reportSearch" placeholder="Ex.: arroz, leite, carne"></label></div>
