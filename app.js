@@ -412,34 +412,11 @@
   }
 
 
-  const supplyProductKey=p=>JSON.stringify([p.category,productNameKey(p.name),p.unit]);
-  function supplyMonthlySnapshot(records,lists,selectedMonth,limit,today){
-    const monthEnd=p=>{const [y,m]=p.split('-').map(Number);return isoLocalDate(new Date(y,m,0,12));};
-    const liveMonth=today.slice(0,7),closedBefore=selectedMonth<liveMonth?selectedMonth:liveMonth;
-    const listIds=new Set(lists.filter(l=>l.status==='Finalizada'&&l.expenseId&&shoppingTotals(l).bought.some(i=>i.name.trim()&&normalizeUnit(i.unit)&&Number.isFinite(i.qty)&&i.qty>0&&Number.isSafeInteger(i.unitCents)&&i.unitCents>=0)).map(l=>l.expenseId));
-    const firstRecorded=records.filter(e=>e.type==='Saída'&&e.status==='Pago'&&listIds.has(e.id)&&/^\d{4}-\d{2}-\d{2}$/.test(e.due)&&e.due<=today).map(e=>e.due.slice(0,7)).sort()[0];
-    const periods=[];
-    for(let i=limit;i>=1;i--){
-      const p=monthShift(closedBefore,-i);
-      // Não extrapola para meses anteriores ao início conhecido do detalhamento.
-      // Exclui o primeiro mês de registros, pois pode estar incompleto.
-      if(firstRecorded&&p>firstRecorded)periods.push(p);
-    }
-    const current=reportSnapshot(records,lists,selectedMonth+'-01',monthEnd(selectedMonth));
-    const history=new Map();
-    for(const p of periods){
-      const snapshot=reportSnapshot(records,lists,p+'-01',monthEnd(p));
-      for(const item of snapshot.products){
-        const key=supplyProductKey(item);
-        if(!history.has(key))history.set(key,{...item,qty:0});
-        history.get(key).qty+=item.qty;
-      }
-    }
-    const products=new Map(current.products.map(p=>[supplyProductKey(p),{...p,currentQty:p.qty}]));
-    for(const [key,p] of history)if(!products.has(key))products.set(key,{...p,currentQty:0});
-    const result=[...products.entries()].map(([key,p])=>({...p,average:p.unit&&periods.length?(history.get(key)?.qty||0)/periods.length:null}));
-    result.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'})||a.category.localeCompare(b.category,'pt-BR')||a.unit.localeCompare(b.unit));
-    return {products:result,periods,firstRecorded};
+  function supplyMonthlySnapshot(records,lists,selectedMonth){
+    const [year,monthNumber]=selectedMonth.split('-').map(Number);
+    const end=isoLocalDate(new Date(year,monthNumber,0,12));
+    const current=reportSnapshot(records,lists,selectedMonth+'-01',end);
+    return {products:current.products.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'})||a.category.localeCompare(b.category,'pt-BR')||a.unit.localeCompare(b.unit))};
   }
 
   const blankShoppingItem = () => ({id:makeId(),name:'',qty:1,unit:'',unitCents:null,bought:true});
@@ -927,7 +904,7 @@
     return displayQty(qty)+' '+unit;
   }
   function renderMonthlySupply(){
-    const limit=Number($('#supplyAverageRange').value)||3,snapshot=supplyMonthlySnapshot(entries,shoppingLists,month,limit,nowISO());
+    const snapshot=supplyMonthlySnapshot(entries,shoppingLists,month);
     const filter=$('#supplyCategory'),selected=filter.value||'Mercado e cozinha';
     const categories=[...new Set([...PURCHASE_TYPES,...snapshot.products.map(p=>p.category)])];
     filter.replaceChildren(new Option('Todas as categorias','all'),...categories.map(c=>new Option(c,c)));
@@ -936,13 +913,12 @@
     const items=snapshot.products.filter(p=>(filter.value==='all'||p.category===filter.value)&&productNameKey(p.name).includes(query));
     $('#supplyMonthLabel').textContent=monthLabel(month)+' · '+items.length+' item(ns) na lista';
     body.replaceChildren();
-    if(!items.length)reportEmptyRow(body,3,shoppingDataReady?'Nenhum item detalhado neste mês ou no histórico selecionado.':'Carregando os detalhes de compras ou dados indisponíveis.');
+    if(!items.length)reportEmptyRow(body,2,shoppingDataReady?'Nenhum item detalhado neste mês.':'Carregando os detalhes de compras ou dados indisponíveis.');
     for(const p of items){
-      const tr=createCell('tr'),name=createCell('td'),qty=createCell('td',supplyQty(p.currentQty,p.unit),'supply-current-qty'),avg=createCell('td',p.average===null?'—':supplyQty(p.average,p.unit),'supply-average-qty');
+      const tr=createCell('tr'),name=createCell('td'),qty=createCell('td',supplyQty(p.qty,p.unit),'supply-current-qty');
       name.append(createCell('strong',p.name),createCell('small',p.category));
-      tr.append(name,qty,avg);body.append(tr);
+      tr.append(name,qty);body.append(tr);
     }
-    $('#supplyAverageNote').textContent=!shoppingDataReady?'Dados de compras ainda não carregados ou indisponíveis.':snapshot.periods.length?'Média calculada sobre '+snapshot.periods.length+' mês(es) completo(s) anteriores: '+monthLabel(snapshot.periods[0])+' a '+monthLabel(snapshot.periods[snapshot.periods.length-1])+'. Inclui meses sem compras registradas como zero; o primeiro mês de registros é excluído por poder estar incompleto.':'Ainda não há meses anteriores completos suficientes após o início dos registros para calcular a média. O total do mês já está disponível.';
   }
 
   function renderReports(){
@@ -1083,7 +1059,6 @@
     $('#reportMode').addEventListener('change',()=>{reportMode=$('#reportMode').value;renderReports();});
     $('#reportWeek').addEventListener('change',()=>{reportWeekStart=$('#reportWeek').value;renderReports();});
     $('#reportCategory').addEventListener('change',renderReports);$('#reportSearch').addEventListener('input',renderReports);
-    $('#supplyAverageRange').addEventListener('change',renderMonthlySupply);
     $('#supplyCategory').addEventListener('change',renderMonthlySupply);
     $('#supplySearch').addEventListener('input',renderMonthlySupply);
     $('#reportPrint').addEventListener('click',()=>window.print());

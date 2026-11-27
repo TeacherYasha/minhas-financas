@@ -109,4 +109,4 @@ A central Relatórios combina todas as despesas pagas por categoria e os produto
 
 ## Lista de abastecimento mensal
 
-A primeira seção dos Relatórios lista todos os produtos por nome e unidade, com total comprado no mês escolhido e média dos 3, 6 ou 12 meses anteriores completos. A lista é mensal mesmo quando o relatório financeiro está no modo semanal. O primeiro mês de compras detalhadas é excluído da base histórica por poder estar incompleto; meses seguintes sem compras registradas entram como zero. O mês em andamento não entra na média. A lista também inclui itens comprados apenas no histórico, com total zero no mês selecionado, para auxiliar o planejamento. Não são presumidas unidades em registros antigos, nem calculado consumo real a partir de estoque inexistente.
+A primeira seção dos Relatórios lista os produtos por nome e unidade, com a quantidade total comprada exclusivamente no mês escolhido, em ordem alfabética. A lista é mensal mesmo quando o relatório financeiro está no modo semanal. Não há médias históricas nem itens de outros meses. Não são presumidas unidades em registros antigos, nem calculado consumo real a partir de estoque inexistente.
