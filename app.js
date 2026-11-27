@@ -394,6 +394,12 @@
     [/^farinha de trigo(?: (?:dona benta|rosa branca|finna|sol|venturelli))*$/,'Farinha de trigo'],
     [/^frango(?: (?:inteiro|congelado|resfriado|sadia|seara|perdigao))*$/,'Frango'],
     [/^(?:carne bovina|carne de boi)$/,'Carne bovina'],
+    [/^cebolas?(?: (?:brancas?|amarelas?))?$/,'Cebola'],
+    [/^alhos?$/,'Alho'],
+    [/^batatas?(?: (?:inglesas?|comuns?))?$/,'Batata'],
+    [/^batatas? doces?$/,'Batata-doce'],
+    [/^tomates?$/,'Tomate'],
+    [/^cenouras?$/,'Cenoura'],
     [/^agua(?: mineral)?$/,'Água'],
     [/^manteiga(?: (?:com sal|sem sal))*$/,'Manteiga'],
     [/^margarina(?: (?:qualy|delicia|doriana|primor))*$/,'Margarina'],
@@ -442,6 +448,10 @@
       productNameKey(name)==='arroz'&&/^(arroz|arroz faccio)$/.test(text)&&
       Number.isInteger(item.qty)&&item.qty>0;
     if(assumedRiceKg){qty=item.qty;unit='kg';}
+    // Hortaliças compradas por peso: uma quantidade genérica de unidades
+    // ou pacotes não permite calcular os kg. Exibir apenas o valor registrado.
+    const weightProduce=['cebola','alho','batata','batata-doce','tomate','cenoura'].includes(productNameKey(name));
+    if(weightProduce&&(unit==='un'||unit==='pct')){qty=0;unit='';}
     return {name:name||original,qty,unit,original,assumedRiceKg};
   }
   const reportProductMatches=(p,q)=>!q||productNameKey(p.name).includes(q)||(p.originals||[]).some(n=>productNameKey(n).includes(q));
@@ -486,8 +496,25 @@
   function supplyMonthlySnapshot(records,lists,selectedMonth){
     const [year,monthNumber]=selectedMonth.split('-').map(Number);
     const end=isoLocalDate(new Date(year,monthNumber,0,12));
-    const current=reportSnapshot(records,lists,selectedMonth+'-01',end);
-    return {products:current.products.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'})||a.category.localeCompare(b.category,'pt-BR')||a.unit.localeCompare(b.unit))};
+    const current=reportSnapshot(records,lists,selectedMonth+'-01',end),grouped=new Map();
+    // Uma linha por produto e categoria, com medidas compatíveis e valores
+    // de compras sem medida separados, sem duplicar qualquer subtotal.
+    for(const p of current.products){
+      const key=JSON.stringify([p.category,productNameKey(p.name)]);
+      if(!grouped.has(key))grouped.set(key,{name:p.name,category:p.category,parts:[],cents:0,count:0,originals:[],assumedRiceCount:0,assumedRiceQty:0});
+      const g=grouped.get(key);g.parts.push({qty:p.qty,unit:p.unit,cents:p.cents});g.cents+=p.cents;g.count+=p.count;g.assumedRiceCount+=p.assumedRiceCount;g.assumedRiceQty+=p.assumedRiceQty;
+      for(const n of p.originals)if(!g.originals.includes(n))g.originals.push(n);
+    }
+    return {products:[...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'})||a.category.localeCompare(b.category,'pt-BR'))};
+  }
+  function supplyMonthlyText(product){
+    const measured=product.parts.filter(p=>p.unit),unmeasured=product.parts.filter(p=>!p.unit);
+    const parts=measured.map(p=>supplyQty(p.qty,p.unit));
+    if(unmeasured.length){
+      const value=unmeasured.reduce((sum,p)=>sum+p.cents,0);
+      parts.push(money(value)+(measured.length?' (sem medida)':''));
+    }
+    return parts.join(' + ');
   }
 
   const blankShoppingItem = () => ({id:makeId(),name:'',reportName:'',qty:1,unit:'',unitCents:null,bought:true});
@@ -994,10 +1021,11 @@
     body.replaceChildren();
     if(!items.length)reportEmptyRow(body,2,shoppingDataReady?'Nenhum item detalhado neste mês.':'Carregando os detalhes de compras ou dados indisponíveis.');
     for(const p of items){
-      const tr=createCell('tr'),name=createCell('td'),qty=createCell('td',supplyQty(p.qty,p.unit),'supply-current-qty');
+      const tr=createCell('tr'),name=createCell('td'),qty=createCell('td',supplyMonthlyText(p),'supply-current-qty');
             const detail=createCell('details',null,'supply-originals'),summary=createCell('summary',p.name),source=createCell('div',null,'supply-original-names');
       source.append(createCell('small','Nomes registrados ('+p.count+' lançamento(s))'));
       for(const original of p.originals||[])source.append(createCell('span',original));
+      if(p.parts.some(part=>!part.unit))source.append(createCell('small','Compras sem medida: '+money(p.parts.filter(part=>!part.unit).reduce((sum,part)=>sum+part.cents,0))+' · valor efetivamente registrado.'));
       if(p.assumedRiceCount)source.append(createCell('small',displayQty(p.assumedRiceQty)+' kg de '+p.assumedRiceCount+' registro(s) antigo(s) sem medida, pelo padrão de 1 kg por unidade de arroz.'));
       detail.append(summary,source);name.append(detail,createCell('small',p.category));
       if(p.assumedRiceCount)name.append(createCell('small','Inclui '+displayQty(p.assumedRiceQty)+' kg pelo padrão de 1 kg/un.'));
@@ -1025,14 +1053,14 @@
     const shown=snapshot.products.filter(p=>(filter.value==='all'||p.category===filter.value)&&reportProductMatches(p,query));
     const tbody=$('#reportProductRows');tbody.replaceChildren();
     if(!shown.length)reportEmptyRow(tbody,5,'Nenhum produto para esta seleção.');
-    for(const p of shown){const tr=createCell('tr');tr.append(createCell('td',p.name),createCell('td',p.category),createCell('td',displayQty(p.qty)+' '+(p.unit||'(sem medida)')),createCell('td',p.qty&&p.unit?money(p.cents/p.qty)+' / '+p.unit:'—'),createCell('td',money(p.cents)));tbody.append(tr);}
+    for(const p of shown){const tr=createCell('tr');tr.append(createCell('td',p.name),createCell('td',p.category),createCell('td',p.unit?supplyQty(p.qty,p.unit):'Não informada'),createCell('td',p.qty&&p.unit?money(p.cents/p.qty)+' / '+p.unit:'—'),createCell('td',money(p.cents)));tbody.append(tr);}
     $('#reportSelection').textContent=shown.length+' itens · '+money(shown.reduce((sum,p)=>sum+p.cents,0));
     const without=$('#reportUnlinkedRows');without.replaceChildren();
     if(!snapshot.unlinked.length)reportEmptyRow(without,4,'Nenhuma despesa sem detalhamento.');
     for(const e of snapshot.unlinked){const tr=createCell('tr');tr.append(createCell('td',e.description),createCell('td',reportCategoryOf(e.category)),createCell('td',dateLabel(e.due)),createCell('td',money(e.cents)));without.append(tr);}
     const unlinkedTotal=snapshot.unlinked.reduce((s,e)=>s+e.cents,0);
     $('#reportCoverage').textContent=(!shoppingDataReady?'Atenção: detalhes de compras ainda não carregados ou indisponíveis. ':'')+'Produtos detalhados: '+money(snapshot.detail)+' · Despesas sem detalhamento: '+money(unlinkedTotal)+(snapshot.mismatch?' · Atenção: '+snapshot.mismatch+' compra(s) com divergência entre os produtos e a despesa vinculada; o total financeiro usa a despesa.':'');
-    $('#reportUnitsNote').textContent=snapshot.unknown?snapshot.unknown+' item(ns) antigos sem unidade de medida. Edite as compras no histórico para corrigir. Quantidades sem medida não são somadas a kg, litros ou unidades.':'Nomes equivalentes e medidas compatíveis são consolidados. A medida cadastrada tem prioridade sobre a escrita no nome.';
+    $('#reportUnitsNote').textContent=snapshot.unknown?snapshot.unknown+ ' item(ns) sem medida física identificada. O abastecimento mensal mostra o valor pago nesses casos; não são estimados kg ou litros.':'Nomes equivalentes e medidas compatíveis são consolidados. A medida cadastrada tem prioridade sobre a escrita no nome.';
   }
   function render(){
     $('#monthLabel').textContent=monthLabel(month);$('#summaryMonth').textContent=monthLabel(month);
