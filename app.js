@@ -98,7 +98,7 @@
     sheetTabId=match.properties.sheetId;return sheetTabId;
   }
   function parseShoppingList(row,i){
-    let items=[];try{const parsed=JSON.parse(row[4]||'[]');if(Array.isArray(parsed))items=parsed.map(item=>({id:String(item.id||makeId()),name:String(item.name||''),qty:Number(item.qty??1),unit:normalizeUnit(item.unit),unitCents:item.unitCents===null||item.unitCents===undefined?null:Number(item.unitCents),bought:Boolean(item.bought)})).slice(0,100);}catch{}
+    let items=[];try{const parsed=JSON.parse(row[4]||'[]');if(Array.isArray(parsed))items=parsed.map(item=>({id:String(item.id||makeId()),name:String(item.name||''),reportName:String(item.reportName||'').trim().slice(0,120),qty:Number(item.qty??1),unit:normalizeUnit(item.unit),unitCents:item.unitCents===null||item.unitCents===undefined?null:Number(item.unitCents),bought:Boolean(item.bought)})).slice(0,100);}catch{}
     return {row:i+2,id:String(row[0]||''),title:String(row[1]||''),date:String(row[2]||''),status:String(row[3]||'Planejada'),items,expenseId:String(row[5]||''),updated:String(row[6]||''),createdBy:String(row[7]||''),payer:String(row[8]||''),payment:String(row[9]||''),purchasedDate:String(row[10]||''),category:normalizePurchaseType(String(row[11]||''))};
   }
   async function loadShoppingLists(){
@@ -375,6 +375,70 @@
     if(unit==='dz')return [qty*12,'un'];
     return [qty,normalizeUnit(unit)];
   }
+
+  // Normalização conservadora: só junta famílias conhecidas ou nomes equivalentes
+  // por grafia/medida. O cadastro e o cálculo financeiro mantêm os dados originais.
+  const PRODUCT_RULES=[
+    [/^arroz(?: (?:branco|agulhinha|parboilizado|tipo [12]|faccio|camil|prato fino|tio joao|pilecco|urbano|solito|broto legal|namorado|pop|primor))*$/,'Arroz'],
+    [/^arroz integral(?: (?:camil|tio joao|faccio|urbano|prato fino))*$/,'Arroz integral'],
+    [/^feijao(?: (?:carioca|carioquinha|preto|rajado|tipo [12]|kicaldo|camil|caldao|namorado|broto legal|solito|urbano))*$/,'Feijão'],
+    [/^leite(?: (?:liquido|integral|desnatado|semidesnatado|semi desnatado|uht|longa vida|piracanjuba|italac|itamb[eé]|betania|ninho|tirol|parmalat|lacta|nilza|eleg[eé]|jussara))*$/,'Leite'],
+    [/^leite em po(?: (?:integral|desnatado|ninho|itamb[eé]|piracanjuba|italac))*$/,'Leite em pó'],
+    [/^oleo(?: (?:de soja|soja|liza|soya|sadia|cocamar|abc|salada|coamo))*$/,'Óleo'],
+    [/^oleo de girassol(?: (?:liza|salada))*$/,'Óleo de girassol'],
+    [/^acucar(?: (?:cristal|refinado|uniao|da barra|caravelas|guarani|alto alegre))*$/,'Açúcar'],
+    [/^ovos?(?: (?:brancos?|vermelhos?|caipiras?|grandes?|medios?|de galinha))*$/,'Ovos'],
+    [/^cafe(?: (?:em po|torrado|moido|tradicional|melitta|pilao|tres coracoes|3 coracoes|marata|caboclo))*$/,'Café'],
+    [/^macarrao(?: (?:espaguete|spaghetti|parafuso|penne|fettuccine|talharim|adri[aá]|renata|vilma|galo|petybon))*$/,'Macarrão'],
+    [/^sal(?: (?:refinado|iodado|cisne|leb re|lebre))*$/,'Sal'],
+    [/^farinha de trigo(?: (?:dona benta|rosa branca|finna|sol|venturelli))*$/,'Farinha de trigo'],
+    [/^frango(?: (?:inteiro|congelado|resfriado|sadia|seara|perdigao))*$/,'Frango'],
+    [/^(?:carne bovina|carne de boi)$/,'Carne bovina'],
+    [/^agua(?: mineral)?$/,'Água'],
+    [/^manteiga(?: (?:com sal|sem sal))*$/,'Manteiga'],
+    [/^margarina(?: (?:qualy|delicia|doriana|primor))*$/,'Margarina'],
+    [/^detergente(?: (?:liquido|ype|limpol|minuano))*$/,'Detergente'],
+    [/^papel higienico(?: (?:neve|personal|mili|duetto))*$/,'Papel higiênico']
+  ];
+  function normalizeReportProduct(item){
+    const original=String(item.name||'').trim();
+    const override=String(item.reportName||'').trim();
+    // Recognize one explicit package measure, not ambiguous expressions (2 x 500 g, etc.).
+    const text=productNameKey(original).replace(/[()[\]]/g,' ').replace(/\s+/g,' ').trim();
+    const measure=/\b(\d+(?:[.,]\d+)?)\s*(quilogramas?|quilos?|kg|gramas?|g|mililitros?|ml|litros?|l|duzias?|dz|unidades?|un|und)\b/g;
+    const matches=[...text.matchAll(measure)];
+    const ambiguous=/\d\s*[x×]\s*\d|\d\s*\+\s*\d/.test(text);
+    let nameText=text,packageQty=null,packageUnit='';
+    if(matches.length===1&&!ambiguous){
+      const m=matches[0],n=Number(m[1].replace(',','.')),u=m[2];
+      if(Number.isFinite(n)&&n>0&&n<=100000){
+        packageQty=n;
+        packageUnit=/^(kg|quil)/.test(u)?'kg':/^(g|gram)/.test(u)?'g':/^(ml|mililitro)/.test(u)?'ml':/^(l|litro)/.test(u)?'L':/^(dz|duzia)/.test(u)?'dz':'un';
+        nameText=(text.slice(0,m.index)+' '+text.slice(m.index+m[0].length)).replace(/^\s*de\s+/,'').replace(/[-–—,;:]+/g,' ').replace(/\s+/g,' ').trim();
+      }
+    }
+    const explicitUnit=normalizeUnit(item.unit);
+    let [qty,unit]=normalizeProductAmount(item.qty,explicitUnit);
+    // A medida cadastrada tem prioridade; texto só completa pacotes/unidades
+    // ou um registro legado de uma única unidade sem medida.
+    if(packageQty!==null&&((!explicitUnit&&item.qty===1)||explicitUnit==='pct'||(explicitUnit==='un'&&packageUnit!=='un'))){
+      [qty,unit]=normalizeProductAmount(item.qty*packageQty,packageUnit);
+    }
+    let name=override;
+    if(!name){
+      const matched=PRODUCT_RULES.find(([rule])=>rule.test(nameText));
+      if(matched)name=matched[1];
+      else {
+        // Não perde acentos dos nomes fora do dicionário; mantém o nome original
+        // caso não haja uma equivalência conhecida.
+        name=original;
+        if(nameText===productNameKey(original))name=original.charAt(0).toLocaleUpperCase('pt-BR')+original.slice(1);
+      }
+    }
+    return {name:name||original,qty,unit,original};
+  }
+  const reportProductMatches=(p,q)=>!q||productNameKey(p.name).includes(q)||(p.originals||[]).some(n=>productNameKey(n).includes(q));
+
   function reportSnapshot(records,lists,start,end){
     const seen=new Set();
     const paid=records.filter(e=>e.type==='Saída'&&e.status==='Pago'&&e.due>=start&&e.due<=end&&Number.isSafeInteger(e.cents)&&e.cents>=0&&e.id&&!seen.has(e.id)&&seen.add(e.id));
@@ -396,11 +460,11 @@
       linked.add(e.id);
       let itemTotal=0;
       for(const item of items){
-        const [qty,unit]=normalizeProductAmount(item.qty,item.unit);
+        const {name,qty,unit,original}=normalizeReportProduct(item);
         const cents=Math.round(item.qty*item.unitCents);
-        const key=JSON.stringify([cat,productNameKey(item.name),unit]);
-        if(!products.has(key))products.set(key,{name:item.name.trim(),category:cat,unit,qty:0,cents:0,count:0});
-        const p=products.get(key);p.qty+=qty;p.cents+=cents;p.count++;
+        const key=JSON.stringify([cat,productNameKey(name),unit]);
+        if(!products.has(key))products.set(key,{name,category:cat,unit,qty:0,cents:0,count:0,originals:[]});
+        const p=products.get(key);p.qty+=qty;p.cents+=cents;p.count++;if(!p.originals.includes(original))p.originals.push(original);
         if(!unit)totals.unknown++;
         itemTotal+=cents;
       }
@@ -419,7 +483,7 @@
     return {products:current.products.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'})||a.category.localeCompare(b.category,'pt-BR')||a.unit.localeCompare(b.unit))};
   }
 
-  const blankShoppingItem = () => ({id:makeId(),name:'',qty:1,unit:'',unitCents:null,bought:true});
+  const blankShoppingItem = () => ({id:makeId(),name:'',reportName:'',qty:1,unit:'',unitCents:null,bought:true});
   function shoppingTotals(list){
     const named=list.items.filter(item=>item.name.trim());
     // Preserve a contabilidade das compras finalizadas antes da remoção da antiga marcação.
@@ -501,7 +565,7 @@
     if(list.items.length>100)throw Error('Cada compra permite até 100 produtos. Crie outro registro para os demais.');
     for(const item of list.items){
       if(!item.name.trim())continue;
-      if(item.name.length>120||!Number.isFinite(item.qty)||item.qty<=0||item.qty>100000||item.unitCents!==null&&(!Number.isSafeInteger(item.unitCents)||item.unitCents<0||item.unitCents>1000000000))throw Error(`Confira a quantidade e o preço de "${item.name}".`);
+      if(item.name.length>120||String(item.reportName||'').length>120||!Number.isFinite(item.qty)||item.qty<=0||item.qty>100000||item.unitCents!==null&&(!Number.isSafeInteger(item.unitCents)||item.unitCents<0||item.unitCents>1000000000))throw Error(`Confira a quantidade e o preço de "${item.name}".`);
     }
     if(JSON.stringify(list.items).length>45000)throw Error('Muitos produtos neste registro. Divida-os em duas compras.');
   }
@@ -584,7 +648,7 @@
     }
     // Compras antigas podem ter JSON sem IDs ou com campos em outra ordem.
     // Compare os produtos, não a representação literal do arquivo.
-    const fingerprint=items=>JSON.stringify(items.map(item=>[item.name,Number(item.qty),normalizeUnit(item.unit),item.unitCents===null?null:Number(item.unitCents),Boolean(item.bought)]));
+    const fingerprint=items=>JSON.stringify(items.map(item=>[item.name,String(item.reportName||'').trim(),Number(item.qty),normalizeUnit(item.unit),item.unitCents===null?null:Number(item.unitCents),Boolean(item.bought)]));
     if(fingerprint(parseShoppingList(liveList,list.row-2).items)!==fingerprint(original.items))throw Error('Os produtos foram alterados em outro dispositivo. Atualize o histórico antes de salvar.');
     const matches=(liveEntriesResponse.values||[]).map((row,index)=>({row,rowNumber:index+2})).filter(value=>String(value.row[0]||'')===original.expenseId);
     if(matches.length!==1)throw Error('Não foi possível localizar uma única despesa vinculada. Nenhuma alteração foi salva.');
@@ -642,7 +706,15 @@
       sub.textContent=item.unitCents===null?'—':money(Math.round(item.qty*item.unitCents));
       const remove=createCell('button','×','shopping-remove');remove.type='button';remove.title='Remover produto';remove.setAttribute('aria-label',`Remover ${item.name||'produto'}`);remove.disabled=locked;
       remove.addEventListener('click',()=>{list.items=list.items.filter(i=>i.id!==item.id);shoppingRenderItems();shoppingChanged();});
-      row.append(name,qty,unit,price,sub,remove);container.append(row);
+      row.append(name,qty,unit,price,sub,remove);
+      const aliasLabel=createCell('label',null,'shopping-report-alias'),alias=createCell('input');
+      alias.type='text';alias.maxLength=120;alias.value=item.reportName||'';alias.disabled=locked;alias.setAttribute('aria-label','Nome no relatório (opcional)');
+      const preview=createCell('small');
+      function updateAliasPreview(){const normalized=normalizeReportProduct(item);alias.placeholder=normalized.name||'Identificação automática';preview.textContent=item.name.trim()?'Relatório: '+normalized.name+' · '+supplyQty(normalized.qty,normalized.unit):'Deixe em branco para identificação automática.';}
+      alias.addEventListener('input',()=>{item.reportName=alias.value.trim();updateAliasPreview();shoppingChanged();});
+      name.addEventListener('input',updateAliasPreview);qty.addEventListener('input',updateAliasPreview);unit.addEventListener('change',updateAliasPreview);
+      aliasLabel.append(createCell('span','Nome no relatório (opcional)'),alias,preview);row.append(aliasLabel);updateAliasPreview();
+      container.append(row);
     }
     if(!list.items.length)container.append(createCell('p','Nenhum produto informado. Adicione um item desta compra.','shopping-no-items'));
     updateShoppingTotals();
@@ -910,13 +982,16 @@
     filter.replaceChildren(new Option('Todas as categorias','all'),...categories.map(c=>new Option(c,c)));
     filter.value=selected==='all'||categories.includes(selected)?selected:'Mercado e cozinha';
     const query=productNameKey($('#supplySearch').value),body=$('#supplyMonthRows');
-    const items=snapshot.products.filter(p=>(filter.value==='all'||p.category===filter.value)&&productNameKey(p.name).includes(query));
+    const items=snapshot.products.filter(p=>(filter.value==='all'||p.category===filter.value)&&reportProductMatches(p,query));
     $('#supplyMonthLabel').textContent=monthLabel(month)+' · '+items.length+' item(ns) na lista';
     body.replaceChildren();
     if(!items.length)reportEmptyRow(body,2,shoppingDataReady?'Nenhum item detalhado neste mês.':'Carregando os detalhes de compras ou dados indisponíveis.');
     for(const p of items){
       const tr=createCell('tr'),name=createCell('td'),qty=createCell('td',supplyQty(p.qty,p.unit),'supply-current-qty');
-      name.append(createCell('strong',p.name),createCell('small',p.category));
+            const detail=createCell('details',null,'supply-originals'),summary=createCell('summary',p.name),source=createCell('div',null,'supply-original-names');
+      source.append(createCell('small','Nomes registrados ('+p.count+' lançamento(s))'));
+      for(const original of p.originals||[])source.append(createCell('span',original));
+      detail.append(summary,source);name.append(detail,createCell('small',p.category));
       tr.append(name,qty);body.append(tr);
     }
   }
@@ -938,7 +1013,7 @@
     const categories=[...new Set([...PURCHASE_TYPES,...snapshot.categories.map(([name])=>name)])];
     filter.replaceChildren(new Option('Todas as categorias','all'),...categories.map(c=>new Option(c,c)));filter.value=categories.includes(selected)?selected:'all';
     const query=productNameKey($('#reportSearch').value);
-    const shown=snapshot.products.filter(p=>(filter.value==='all'||p.category===filter.value)&&productNameKey(p.name).includes(query));
+    const shown=snapshot.products.filter(p=>(filter.value==='all'||p.category===filter.value)&&reportProductMatches(p,query));
     const tbody=$('#reportProductRows');tbody.replaceChildren();
     if(!shown.length)reportEmptyRow(tbody,5,'Nenhum produto para esta seleção.');
     for(const p of shown){const tr=createCell('tr');tr.append(createCell('td',p.name),createCell('td',p.category),createCell('td',displayQty(p.qty)+' '+(p.unit||'(sem medida)')),createCell('td',p.qty&&p.unit?money(p.cents/p.qty)+' / '+p.unit:'—'),createCell('td',money(p.cents)));tbody.append(tr);}
@@ -948,7 +1023,7 @@
     for(const e of snapshot.unlinked){const tr=createCell('tr');tr.append(createCell('td',e.description),createCell('td',reportCategoryOf(e.category)),createCell('td',dateLabel(e.due)),createCell('td',money(e.cents)));without.append(tr);}
     const unlinkedTotal=snapshot.unlinked.reduce((s,e)=>s+e.cents,0);
     $('#reportCoverage').textContent=(!shoppingDataReady?'Atenção: detalhes de compras ainda não carregados ou indisponíveis. ':'')+'Produtos detalhados: '+money(snapshot.detail)+' · Despesas sem detalhamento: '+money(unlinkedTotal)+(snapshot.mismatch?' · Atenção: '+snapshot.mismatch+' compra(s) com divergência entre os produtos e a despesa vinculada; o total financeiro usa a despesa.':'');
-    $('#reportUnitsNote').textContent=snapshot.unknown?snapshot.unknown+' item(ns) antigos sem unidade de medida. Edite as compras no histórico para corrigir. Quantidades sem medida não são somadas a kg, litros ou unidades.':'Medidas compatíveis são consolidadas: g em kg, ml em L e dúzias em unidades.';
+    $('#reportUnitsNote').textContent=snapshot.unknown?snapshot.unknown+' item(ns) antigos sem unidade de medida. Edite as compras no histórico para corrigir. Quantidades sem medida não são somadas a kg, litros ou unidades.':'Nomes equivalentes e medidas compatíveis são consolidados. A medida cadastrada tem prioridade sobre a escrita no nome.';
   }
   function render(){
     $('#monthLabel').textContent=monthLabel(month);$('#summaryMonth').textContent=monthLabel(month);

@@ -615,3 +615,14 @@ body{background:var(--bg);color:var(--text)}
 
 @media(max-width:760px){.supply-month-card{padding:14px}.supply-month-heading h3{font-size:22px}.report-card .supply-month-table th{font-size:10px;padding:8px 4px;white-space:normal}.report-card .supply-month-table td{padding:10px 4px}.supply-month-table td:first-child strong{font-size:13px}.report-card .supply-month-table td.supply-current-qty{font-size:15px}}
 @media print{.supply-month-card{break-inside:auto}.supply-month-filters{display:none!important}.supply-month-table-wrap{overflow:visible}.supply-month-table thead{display:table-header-group}}
+
+/* Identificação de insumos e correção opcional por item. */
+.shopping-item .shopping-report-alias{grid-column:1/-1;display:grid;grid-template-columns:minmax(135px, .7fr) minmax(140px,1fr) minmax(145px,1fr);gap:8px;align-items:center;padding:6px 8px 8px;border-top:1px dashed var(--border);font-size:12px;color:var(--muted)}
+.shopping-item .shopping-report-alias input{min-height:34px;font-size:13px;padding:6px 8px}
+.shopping-report-alias small{font-size:12px;line-height:1.4;overflow-wrap:anywhere;color:var(--muted)}
+.supply-originals summary{cursor:pointer;font-size:15px;font-weight:650;color:var(--text);overflow-wrap:anywhere}
+.supply-originals summary:hover{color:var(--accent)}
+.supply-original-names{padding:6px 0 4px 15px;display:grid;gap:4px}
+.supply-original-names span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.supply-original-names small{font-weight:600}
+@media(max-width:780px){.shopping-item .shopping-report-alias{grid-column:1/-1;grid-row:4;grid-template-columns:1fr;gap:5px;padding:6px 0}.supply-originals summary{font-size:13px}}

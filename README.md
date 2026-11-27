@@ -110,3 +110,7 @@ A central Relatórios combina todas as despesas pagas por categoria e os produto
 ## Lista de abastecimento mensal
 
 A primeira seção dos Relatórios lista os produtos por nome e unidade, com a quantidade total comprada exclusivamente no mês escolhido, em ordem alfabética. A lista é mensal mesmo quando o relatório financeiro está no modo semanal. Não há médias históricas nem itens de outros meses. Não são presumidas unidades em registros antigos, nem calculado consumo real a partir de estoque inexistente.
+
+## Normalização de produtos nos relatórios
+
+Os relatórios agrupam famílias conhecidas por dicionário de nomes e marcas, além de grafias equivalentes e conversões compatíveis. Os nomes originais continuam na compra e podem ser consultados na lista mensal. A medida explicitamente cadastrada tem prioridade sobre a medida escrita no nome; para pacote/unidade compatível, o tamanho explícito da embalagem pode ser multiplicado pela quantidade, e uma compra antiga de quantidade 1 sem medida pode receber a medida inequívoca do nome. Registros ambíguos permanecem separados. O campo opcional Nome no relatório permite corrigir a identificação de cada item no cadastro ou edição de compra, sem alterar o nome original, quantidade cadastrada ou subtotal. O dicionário é heurístico, não uma IA externa; marcas e nomes desconhecidos podem exigir correção. A normalização não altera os valores financeiros.
