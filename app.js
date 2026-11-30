@@ -1159,6 +1159,28 @@
     if(unit==='meiaDz')return qty===1?'meia dúzia':displayQty(qty)+' meias dúzias';
     return displayQty(qty)+' '+unit;
   }
+  // Grupos visuais do abastecimento; não interferem na categoria financeira.
+  const SUPPLY_GROUPS=[
+    {name:'Alimentos básicos',icon:'🌾',match:/^(arroz|feijao|acucar|trigo|farinha|flocao|macarrao|massa para lasanha|oleo|sal|milho verde|molho de tomate|vinagre|batata palha|miojo|cup noodles)(?:$| )/},
+    {name:'Carnes e proteínas',icon:'🥩',match:/^(carne|file de peito|peito de frango|coxa de frango|coxinha da asa|frango|hamburguer|linguica|lombo|calabresa|presunto|pacu|peixe)(?:$| )/},
+    {name:'Leites e derivados',icon:'🥛',match:/^(leite|creme de leite|requeijao|queijo|manteiga|margarina|mistura lactea)(?:$| )/},
+    {name:'Ovos',icon:'🥚',match:/^(ovos?|cartela de ovo|duzia de ovo|meia duzia de ovo)(?:$| )/},
+    {name:'Hortifruti e temperos',icon:'🥬',match:/^(cebola|alho|pimentao|limao|batata|tomate|cenoura|oregano|louro|frutas?|verduras?)(?:$| )/},
+    {name:'Bebidas e lanches',icon:'☕',match:/^(cafe|achocolatado|tang|halls|biscoito|bolacha|wafer|passatempo|chocolate|moeda de chocolate|tortinha|trufa|suco|agua|refrigerante)(?:$| )/},
+    {name:'Higiene pessoal',icon:'🧴',match:/^(sabonete|shampoo|desodorante|fio dental|algodao|agua oxigenada|po descolorante|papel higienico|creme dental)(?:$| )/},
+    {name:'Limpeza e utilidades',icon:'🧹',match:/^(lava roupa[s]?|detergente|esponja|limp coala|lustra moveis|desengordurante|alcool|papel toalha|coador de cafe|copo descartavel|bicarbonato de sodio|agua sanitaria|vassoura)(?:$| )/}
+  ];
+  function supplyVisualGroup(p){
+    const name=productNameKey(p.name).replace(/-/g,' ');
+    if(p.category!=='Mercado e cozinha'){
+      return {name:p.category,icon:'•'};
+    }
+    // Produtos com prefixo "água" não são necessariamente bebidas.
+    if(/^agua (oxigenada|sanitaria)(?:$| )/.test(name)){
+      return SUPPLY_GROUPS[/^agua oxigenada/.test(name)?6:7];
+    }
+    return SUPPLY_GROUPS.find(g=>g.match.test(name))||{name:'Outros produtos',icon:'•'};
+  }
   function renderMonthlySupply(){
     const snapshot=supplyMonthlySnapshot(entries,shoppingLists,month);
     const filter=$('#supplyCategory'),selected=filter.value||'Mercado e cozinha';
@@ -1169,10 +1191,25 @@
     const items=snapshot.products.filter(p=>(filter.value==='all'||p.category===filter.value)&&reportProductMatches(p,query));
     $('#supplyMonthLabel').textContent=monthLabel(month)+' · '+items.length+' item(ns) na lista';
     body.replaceChildren();
-    if(!items.length)reportEmptyRow(body,2,shoppingDataReady?'Nenhum item detalhado neste mês.':'Carregando os detalhes de compras ou dados indisponíveis.');
+    if(!items.length){body.append(createCell('p',shoppingDataReady?'Nenhum item detalhado neste mês.':'Carregando os detalhes de compras ou dados indisponíveis.','report-note'));return;}
+    const grouped=new Map();
     for(const p of items){
-      const tr=createCell('tr'),name=createCell('td'),qty=createCell('td',supplyMonthlyText(p),'supply-current-qty');
-            const detail=createCell('details',null,'supply-originals'),summary=createCell('summary',p.name),source=createCell('div',null,'supply-original-names');
+      const group=supplyVisualGroup(p);
+      if(!grouped.has(group.name))grouped.set(group.name,{...group,items:[]});
+      grouped.get(group.name).items.push(p);
+    }
+    const ordered=[...grouped.values()].sort((a,b)=>{
+      const rank=g=>{const i=SUPPLY_GROUPS.findIndex(x=>x.name===g.name);return i<0?SUPPLY_GROUPS.length:i;};
+      return rank(a)-rank(b)||a.name.localeCompare(b.name,'pt-BR');
+    });
+    for(const group of ordered){
+      const panel=createCell('section',null,'supply-group-panel'),head=createCell('div',null,'supply-group-head'),symbol=createCell('span',group.icon,'supply-group-icon');
+      symbol.setAttribute('aria-hidden','true');
+      head.append(symbol,createCell('h4',group.name),createCell('small',group.items.length+' '+(group.items.length===1?'item':'itens')));
+      const list=createCell('div',null,'supply-group-list');
+      for(const p of group.items){
+        const detail=createCell('details',null,'supply-originals supply-group-item'),summary=createCell('summary'),source=createCell('div',null,'supply-original-names');
+        summary.append(createCell('span',p.name,'supply-product-name'),createCell('strong',supplyMonthlyText(p),'supply-current-qty'));
       source.append(createCell('small','Histórico de compras ('+p.count+' lançamento(s))'));
       for(const purchase of [...p.purchases].sort((a,b)=>b.date.localeCompare(a.date)||a.original.localeCompare(b.original,'pt-BR'))){
         source.append(createCell('span',dateLabel(purchase.date)+' — '+purchase.original));
@@ -1180,9 +1217,9 @@
       if(p.quantityCorrection)source.append(createCell('small','Quantidade ajustada conforme informação da família: '+supplyQty(p.quantityCorrection.to,p.quantityCorrection.unit)+' (registros somam '+supplyQty(p.quantityCorrection.from,p.quantityCorrection.unit)+'). Valores e histórico preservados.'));
       if(p.parts.some(part=>!part.unit))source.append(createCell('small','Compras exibidas por valor: '+money(p.parts.filter(part=>!part.unit).reduce((sum,part)=>sum+part.cents,0))+' · valor efetivamente registrado.'));
       if(p.assumedRiceCount)source.append(createCell('small',displayQty(p.assumedRiceQty)+' kg de '+p.assumedRiceCount+' registro(s) antigo(s) sem medida, pelo padrão de 1 kg por unidade de arroz.'));
-      detail.append(summary,source);name.append(detail,createCell('small',p.category));
-      if(p.assumedRiceCount)name.append(createCell('small','Inclui '+displayQty(p.assumedRiceQty)+' kg pelo padrão de 1 kg/un.'));
-      tr.append(name,qty);body.append(tr);
+        detail.append(summary,source);list.append(detail);
+      }
+      panel.append(head,list);body.append(panel);
     }
   }
 
