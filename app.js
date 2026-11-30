@@ -406,6 +406,23 @@
     [/^detergente(?: (?:liquido|ype|limpol|minuano))*$/,'Detergente'],
     [/^papel higienico(?: (?:neve|personal|mili|duetto))*$/,'Papel higiênico']
   ];
+  // Unidades de abastecimento para produtos cujo peso na embalagem não
+  // representa a unidade de compra. Aplicado apenas sem medida cadastrada.
+  const SUPPLY_PACKAGE_RULES=[
+    [/^batata palha(?: elma chi(?:ps)?)?$/,'Batata palha','pct'],
+    [/^creme de leite(?: mococa)?$/,'Creme de leite','cx'],
+    [/^file (?:de )?peito de frango$/,'Filé de peito de frango','kg'],
+    [/^halls(?: uva verde|mentol)?$/,'Halls','un'],
+    [/^hamb[u]?rguer(?: frimesa)?$|^hamburger(?: frimesa)?$/,'Hambúrguer','un'],
+    [/^linguica de frango(?: 1k)?$/,'Linguiça de frango','pct'],
+    [/^linguica toscana$/,'Linguiça toscana','pct'],
+    [/^lombo suino$/,'Lombo suíno','pct'],
+    [/^miojo(?: carne|galinha caipira)?$/,'Miojo','un'],
+    [/^papel toalha$/,'Papel toalha','pct'],
+    [/^requ[e]?ijao$/,'Requeijão','un'],
+    [/^sabonete(?: protex)?$/,'Sabonete','un'],
+    [/^tang(?: abacaxi|uva|manga)?$/,'Tang','un']
+  ];
   function normalizeReportProduct(item){
     const original=String(item.name||'').trim();
     const override=String(item.reportName||'').trim();
@@ -440,6 +457,22 @@
         name=original;
         if(nameText===productNameKey(original))name=original.charAt(0).toLocaleUpperCase('pt-BR')+original.slice(1);
       }
+    }
+    const supplyRule=SUPPLY_PACKAGE_RULES.find(([rule])=>rule.test(nameText));
+    if(supplyRule){
+      const [,canonical,legacyUnit]=supplyRule;
+      if(!override)name=canonical;
+      if(!explicitUnit){
+        if(legacyUnit==='kg'){
+          // Peso explícito no nome tem prioridade; legado de filé sem peso = 1 kg.
+          if(unit!=='kg'){qty=item.qty;unit='kg';}
+        }else{qty=item.qty;unit=legacyUnit;}
+      }
+    }
+    if(!override&&/^cartela de ovos?$/.test(text)){
+      name='Ovos';if(!explicitUnit){qty=item.qty;unit='cartela';}
+    }else if(!override&&/^ovos?$/.test(nameText)&&packageUnit==='un'&&packageQty===12&&!explicitUnit){
+      name='Ovos';qty=item.qty;unit='pct12';
     }
     // Padrão confirmado pela família: registros antigos "Arroz" e
     // "Arroz Faccio", sem medida nem tamanho no nome, valem 1 kg por unidade.
@@ -507,10 +540,21 @@
       for(const n of p.originals)if(!g.originals.includes(n))g.originals.push(n);
       g.purchases.push(...p.purchases);
     }
+    // Correções informadas pela família para novembro de 2026. Não alteram
+    // compras, valores, histórico nem outros meses; só o total mensal exibido.
+    if(selectedMonth==='2026-11'){
+      for(const g of grouped.values()){
+        if(g.category!=='Mercado e cozinha')continue;
+        const correction=({'batata palha':{unit:'pct',from:3,to:2},'creme de leite':{unit:'cx',from:6,to:4}})[productNameKey(g.name)];
+        if(correction&&g.parts.length===1&&g.parts[0].unit===correction.unit&&g.parts[0].qty===correction.from){
+          g.quantityCorrection={...correction};g.parts[0].qty=correction.to;
+        }
+      }
+    }
     return {products:[...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'})||a.category.localeCompare(b.category,'pt-BR'))};
   }
   function supplyMonthlyText(product){
-    const measured=product.parts.filter(p=>p.unit),unmeasured=product.parts.filter(p=>!p.unit);
+    const measured=product.parts.filter(p=>p.unit).sort((a,b)=> (a.unit==='cartela'?-1:0)-(b.unit==='cartela'?-1:0)),unmeasured=product.parts.filter(p=>!p.unit);
     const parts=measured.map(p=>supplyQty(p.qty,p.unit));
     if(unmeasured.length){
       const value=unmeasured.reduce((sum,p)=>sum+p.cents,0);
@@ -1009,6 +1053,9 @@
     if(!unit)return qty?displayQty(qty)+' (sem medida)':'—';
     if(unit==='un')return displayQty(qty)+(qty===1?' unidade':' unidades');
     if(unit==='pct')return displayQty(qty)+(qty===1?' pacote':' pacotes');
+    if(unit==='cx')return displayQty(qty)+(qty===1?' caixinha':' caixinhas');
+    if(unit==='cartela')return displayQty(qty)+(qty===1?' cartela':' cartelas');
+    if(unit==='pct12')return displayQty(qty)+(qty===1?' pacote de 12 unidades':' pacotes de 12 unidades');
     return displayQty(qty)+' '+unit;
   }
   function renderMonthlySupply(){
@@ -1029,6 +1076,7 @@
       for(const purchase of [...p.purchases].sort((a,b)=>b.date.localeCompare(a.date)||a.original.localeCompare(b.original,'pt-BR'))){
         source.append(createCell('span',dateLabel(purchase.date)+' — '+purchase.original));
       }
+      if(p.quantityCorrection)source.append(createCell('small','Quantidade ajustada conforme informação da família: '+supplyQty(p.quantityCorrection.to,p.quantityCorrection.unit)+' (registros somam '+supplyQty(p.quantityCorrection.from,p.quantityCorrection.unit)+'). Valores e histórico preservados.'));
       if(p.parts.some(part=>!part.unit))source.append(createCell('small','Compras sem medida: '+money(p.parts.filter(part=>!part.unit).reduce((sum,part)=>sum+part.cents,0))+' · valor efetivamente registrado.'));
       if(p.assumedRiceCount)source.append(createCell('small',displayQty(p.assumedRiceQty)+' kg de '+p.assumedRiceCount+' registro(s) antigo(s) sem medida, pelo padrão de 1 kg por unidade de arroz.'));
       detail.append(summary,source);name.append(detail,createCell('small',p.category));
