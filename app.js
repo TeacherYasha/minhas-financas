@@ -480,8 +480,9 @@
         const {name,qty,unit,original,assumedRiceKg}=normalizeReportProduct(item);
         const cents=Math.round(item.qty*item.unitCents);
         const key=JSON.stringify([cat,productNameKey(name),unit]);
-        if(!products.has(key))products.set(key,{name,category:cat,unit,qty:0,cents:0,count:0,originals:[],assumedRiceCount:0,assumedRiceQty:0});
+        if(!products.has(key))products.set(key,{name,category:cat,unit,qty:0,cents:0,count:0,originals:[],purchases:[],assumedRiceCount:0,assumedRiceQty:0});
         const p=products.get(key);p.qty+=qty;p.cents+=cents;p.count++;if(!p.originals.includes(original))p.originals.push(original);if(assumedRiceKg){p.assumedRiceCount++;p.assumedRiceQty+=qty;}
+        p.purchases.push({original,date:/^\d{4}-\d{2}-\d{2}$/.test(list.purchasedDate)?list.purchasedDate:e.due});
         if(!unit)totals.unknown++;
         itemTotal+=cents;
       }
@@ -501,9 +502,10 @@
     // de compras sem medida separados, sem duplicar qualquer subtotal.
     for(const p of current.products){
       const key=JSON.stringify([p.category,productNameKey(p.name)]);
-      if(!grouped.has(key))grouped.set(key,{name:p.name,category:p.category,parts:[],cents:0,count:0,originals:[],assumedRiceCount:0,assumedRiceQty:0});
+      if(!grouped.has(key))grouped.set(key,{name:p.name,category:p.category,parts:[],cents:0,count:0,originals:[],purchases:[],assumedRiceCount:0,assumedRiceQty:0});
       const g=grouped.get(key);g.parts.push({qty:p.qty,unit:p.unit,cents:p.cents});g.cents+=p.cents;g.count+=p.count;g.assumedRiceCount+=p.assumedRiceCount;g.assumedRiceQty+=p.assumedRiceQty;
       for(const n of p.originals)if(!g.originals.includes(n))g.originals.push(n);
+      g.purchases.push(...p.purchases);
     }
     return {products:[...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'})||a.category.localeCompare(b.category,'pt-BR'))};
   }
@@ -1023,8 +1025,10 @@
     for(const p of items){
       const tr=createCell('tr'),name=createCell('td'),qty=createCell('td',supplyMonthlyText(p),'supply-current-qty');
             const detail=createCell('details',null,'supply-originals'),summary=createCell('summary',p.name),source=createCell('div',null,'supply-original-names');
-      source.append(createCell('small','Nomes registrados ('+p.count+' lançamento(s))'));
-      for(const original of p.originals||[])source.append(createCell('span',original));
+      source.append(createCell('small','Histórico de compras ('+p.count+' lançamento(s))'));
+      for(const purchase of [...p.purchases].sort((a,b)=>b.date.localeCompare(a.date)||a.original.localeCompare(b.original,'pt-BR'))){
+        source.append(createCell('span',dateLabel(purchase.date)+' — '+purchase.original));
+      }
       if(p.parts.some(part=>!part.unit))source.append(createCell('small','Compras sem medida: '+money(p.parts.filter(part=>!part.unit).reduce((sum,part)=>sum+part.cents,0))+' · valor efetivamente registrado.'));
       if(p.assumedRiceCount)source.append(createCell('small',displayQty(p.assumedRiceQty)+' kg de '+p.assumedRiceCount+' registro(s) antigo(s) sem medida, pelo padrão de 1 kg por unidade de arroz.'));
       detail.append(summary,source);name.append(detail,createCell('small',p.category));
