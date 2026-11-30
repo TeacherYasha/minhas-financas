@@ -1181,6 +1181,70 @@
     }
     return SUPPLY_GROUPS.find(g=>g.match.test(name))||{name:'Outros produtos',icon:'•'};
   }
+  // A exportação é independente dos filtros da tela: sempre o mês inteiro
+  // e somente a categoria financeira Mercado e cozinha.
+  function marketExportData(){
+    if(!shoppingDataReady){toast('Aguarde o carregamento das compras antes de exportar.',true);return null;}
+    const products=supplyMonthlySnapshot(entries,shoppingLists,month).products.filter(p=>p.category==='Mercado e cozinha');
+    if(!products.length){toast('Não há produtos de mercado detalhados neste mês.',true);return null;}
+    const map=new Map();
+    for(const p of products){
+      const group=supplyVisualGroup(p);
+      if(!map.has(group.name))map.set(group.name,[]);
+      map.get(group.name).push(p);
+    }
+    const rank=name=>{const i=SUPPLY_GROUPS.findIndex(g=>g.name===name);return i<0?SUPPLY_GROUPS.length:i;};
+    const groups=[...map.entries()].sort((a,b)=>rank(a[0])-rank(b[0])||a[0].localeCompare(b[0],'pt-BR'));
+    return {month,label:monthLabel(month),products,groups};
+  }
+  function marketExportNote(p){
+    return p.quantityCorrection?'Quantidade ajustada conforme informação da família; registros somam '+supplyQty(p.quantityCorrection.from,p.quantityCorrection.unit)+'.':'';
+  }
+  function downloadMarketCsv(){
+    const data=marketExportData();if(!data)return;
+    const safe=value=>{
+      let v=String(value??'');
+      if(/^[\s]*[=+\-@\t\r]/.test(v))v="'"+v;
+      return '"'+v.replace(/"/g,'""')+'"';
+    };
+    const rows=[['Mês','Grupo','Produto','Quantidade ou valor','Datas de compra','Observação']];
+    for(const [group,products] of data.groups){
+      for(const p of products){
+        const dates=[...new Set(p.purchases.map(x=>x.date))].sort().map(dateLabel).join(' | ');
+        rows.push([data.label,group,p.name,supplyMonthlyText(p),dates,marketExportNote(p)]);
+      }
+    }
+    const blob=new Blob(['\uFEFF'+rows.map(row=>row.map(safe).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='compras-mercado-'+data.month+'.csv';document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function printMarketOnly(){
+    const data=marketExportData();if(!data)return;
+    document.querySelector('#marketPrintSheet')?.remove();
+    const sheet=createCell('section',null,'market-print-sheet');sheet.id='marketPrintSheet';
+    const header=createCell('header',null,'market-print-header');
+    header.append(createCell('small','MINHAS FINANÇAS • ABASTECIMENTO'),createCell('h1','Relatório de compras de mercado'),createCell('p',data.label+' · '+data.products.length+' produtos distintos · Mercado e cozinha'));
+    sheet.append(header);
+    const grid=createCell('div',null,'market-print-grid');
+    for(const [group,products] of data.groups){
+      const panel=createCell('section',null,'market-print-group');
+      panel.append(createCell('h2',group));
+      const table=createCell('table'),tbody=createCell('tbody');
+      for(const p of products){
+        const tr=createCell('tr'),name=createCell('td',p.name),qty=createCell('td',supplyMonthlyText(p));
+        const note=marketExportNote(p);
+        if(note)name.append(createCell('small',note));
+        tr.append(name,qty);tbody.append(tr);
+      }
+      table.append(tbody);panel.append(table);grid.append(panel);
+    }
+    sheet.append(grid,createCell('p','Quantidades correspondem às compras registradas no mês, não ao estoque ou consumo. Produtos sem medida identificável ou configurados por valor são exibidos em R$.','market-print-foot'));
+    document.body.append(sheet);document.body.classList.add('market-only-print');
+    const cleanup=()=>{document.body.classList.remove('market-only-print');sheet.remove();};
+    window.addEventListener('afterprint',cleanup,{once:true});
+    try{window.print();}catch(error){cleanup();toast('Não foi possível abrir a impressão.',true);}
+  }
   function renderMonthlySupply(){
     const snapshot=supplyMonthlySnapshot(entries,shoppingLists,month);
     const filter=$('#supplyCategory'),selected=filter.value||'Mercado e cozinha';
@@ -1364,6 +1428,8 @@
     $('#supplyCategory').addEventListener('change',renderMonthlySupply);
     $('#supplySearch').addEventListener('input',renderMonthlySupply);
     $('#reportPrint').addEventListener('click',()=>window.print());
+    $('#marketPrint').addEventListener('click',printMarketOnly);
+    $('#marketCsv').addEventListener('click',downloadMarketCsv);
     $('#menuToggle').addEventListener('click',()=>{$('#sidebar').classList.add('open');$('#mobileBackdrop').classList.remove('hidden');});$('#mobileBackdrop').addEventListener('click',()=>{$('#sidebar').classList.remove('open');$('#mobileBackdrop').classList.add('hidden');});
     $('#closeModal').addEventListener('click',closeModal);$('#cancelModal').addEventListener('click',closeModal);$('#modalBackdrop').addEventListener('click',event=>{if(event.target===$('#modalBackdrop'))closeModal();});document.addEventListener('keydown',event=>{if(event.key==='Escape')closeModal();});
     $('#entryForm').addEventListener('submit',saveForm);$('#scope').addEventListener('change',updateScope);$('#installments').addEventListener('change',updateFormHints);$('#recurring').addEventListener('change',()=>{if($('#recurring').checked)$('#installments').value=1;updateFormHints();});
