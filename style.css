@@ -626,3 +626,30 @@ body{background:var(--bg);color:var(--text)}
 .supply-original-names span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .supply-original-names small{font-weight:600}
 @media(max-width:780px){.shopping-item .shopping-report-alias{grid-column:1/-1;grid-row:4;grid-template-columns:1fr;gap:5px;padding:6px 0}.supply-originals summary{font-size:13px}}
+
+
+/* Abastecimento mensal — painéis por grupo de produtos */
+.supply-group-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.supply-group-panel{min-width:0;border:1px solid var(--border);border-radius:12px;background:var(--panel);overflow:hidden}
+.supply-group-head{display:flex;align-items:center;gap:9px;padding:12px 14px;background:var(--surface-soft);border-bottom:1px solid var(--border)}
+.supply-group-head h4{font-size:14px;font-weight:700;color:var(--accent);margin:0;flex:1;min-width:0}
+.supply-group-icon{font-size:17px;line-height:1}
+.supply-group-head small{font-size:11px;color:var(--muted);white-space:nowrap}
+.supply-group-list{padding:2px 12px}
+.supply-group-item{border-bottom:1px solid var(--border);min-width:0}
+.supply-group-item:last-child{border-bottom:0}
+.supply-group-item>summary{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:7px;list-style:none;padding:10px 0;font-size:14px;font-weight:500;min-width:0}
+.supply-group-item>summary::-webkit-details-marker{display:none}
+.supply-group-item>summary::marker{content:''}
+.supply-group-item>summary::before{content:'';width:6px;height:6px;border-right:1.5px solid var(--muted);border-top:1.5px solid var(--muted);transform:rotate(45deg);transition:transform .15s ease}
+.supply-group-item[open]>summary::before{transform:rotate(135deg)}
+.supply-group-item>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.supply-product-name{overflow-wrap:anywhere}
+.supply-group-item .supply-current-qty{color:var(--accent);font-weight:700;text-align:right;font-size:14px;max-width:160px;overflow-wrap:anywhere}
+.supply-group-item .supply-original-names{padding:0 0 10px 17px;line-height:1.5}
+.supply-group-item .supply-original-names small{font-size:11px;color:var(--muted)}
+.supply-group-grid>.report-note{grid-column:1/-1}
+@media(min-width:1450px){.supply-group-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.supply-group-grid{grid-template-columns:1fr;gap:10px}.supply-group-head{padding:10px 12px}.supply-group-item>summary{font-size:13px;padding:9px 0}.supply-group-item .supply-current-qty{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.supply-group-item>summary::before{transition:none}}
+@media print{.supply-group-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.supply-group-panel{break-inside:avoid}.supply-group-head{padding:7px 9px}.supply-group-item>summary{padding:5px 0;font-size:11px}.supply-group-item .supply-current-qty{font-size:11px}}
