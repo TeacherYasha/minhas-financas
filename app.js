@@ -545,6 +545,9 @@
           else{qty=item.qty/6;unit='meiaDz';}
         }else{qty=0;unit='';}
       }else{qty=0;unit='';}
+      // Cada apresentação de ovos é um produto distinto, contado em unidades.
+      const eggProducts={cartela:'Cartela de ovo',dz:'Dúzia de ovo',meiaDz:'Meia dúzia de ovo'};
+      if(eggProducts[unit]){name=eggProducts[unit];unit='un';}
     }
     // Padrão confirmado pela família: registros antigos "Arroz" e
     // "Arroz Faccio", sem medida nem tamanho no nome, valem 1 kg por unidade.
