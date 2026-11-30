@@ -406,23 +406,59 @@
     [/^detergente(?: (?:liquido|ype|limpol|minuano))*$/,'Detergente'],
     [/^papel higienico(?: (?:neve|personal|mili|duetto))*$/,'Papel higiênico']
   ];
-  // Unidades de abastecimento para produtos cujo peso na embalagem não
-  // representa a unidade de compra. Aplicado apenas sem medida cadastrada.
+  // Política de exibição por família de produto (não altera os lançamentos).
+  // kg/L = medida física, un/pct/cx/lata = contagem de embalagens,
+  // valor = somente o subtotal financeiro.
   const SUPPLY_PACKAGE_RULES=[
-    [/^feijao(?: rajado| preto)?$/,'Feijão','kg'],
-    [/^batata palha(?: elma chi(?:ps)?)?$/,'Batata palha','pct'],
-    [/^creme de leite(?: mococa)?$/,'Creme de leite','cx'],
-    [/^file (?:de )?peito de frango$/,'Filé de peito de frango','kg'],
-    [/^halls(?: uva verde|mentol)?$/,'Halls','un'],
-    [/^hamb[u]?rguer(?: frimesa)?$|^hamburger(?: frimesa)?$/,'Hambúrguer','un'],
-    [/^linguica de frango(?: 1k)?$/,'Linguiça de frango','pct'],
-    [/^linguica toscana$/,'Linguiça toscana','pct'],
-    [/^lombo suino$/,'Lombo suíno','pct'],
-    [/^miojo(?: carne|galinha caipira)?$/,'Miojo','un'],
-    [/^papel toalha$/,'Papel toalha','pct'],
-    [/^requ[e]?ijao$/,'Requeijão','un'],
-    [/^sabonete(?: protex)?$/,'Sabonete','un'],
-    [/^tang(?: abacaxi|uva|manga)?$/,'Tang','un']
+    [/^leite(?: (?:liquido|integral|desnatado|semidesnatado|semi desnatado|uht|longa vida|piracanjuba|italac|itambe|betania|ninho|tirol|parmalat|lacta|nilza|eleg[e]?|jussara))*$/,'Leite','L'],
+    [/^arroz integral(?: (?:camil|tio joao|faccio|urbano|prato fino))*$/,'Arroz integral','kg'],
+    [/^arroz(?: (?:branco|agulhinha|parboilizado|tipo [12]|faccio|camil|prato fino|tio joao|pilecco|urbano|solito|broto legal|namorado|pop|primor))*$/,'Arroz','kg'],
+    [/^feijao(?: (?:carioca|carioquinha|preto|rajado|tipo [12]|kicaldo|camil|caldao|namorado|broto legal|solito|urbano))*$/,'Feijão','kg'],
+    [/^acucar(?: (?:cristal|refinado|uniao|da barra|caravelas|guarani|alto alegre))*$/,'Açúcar','kg'],
+    [/^(?:farinha de )?trigo(?: (?:dona benta|rosa branca|finna|sol|venturelli))*$/,'Trigo','kg'],
+    [/^cafe(?: .+)?$/,'Café','pct'],
+    [/^oleo de girassol(?: .+)?$/,'Óleo de girassol','un'],
+    [/^oleo(?: (?:de soja|soja|liza|soya|sadia|cocamar|abc|salada|coamo))*$/,'Óleo','un'],
+    [/^detergente(?: .+)?$/,'Detergente','un'],
+    [/^esponja(?: .+)?$/,'Esponja','un'],
+    [/^fio dental(?: .+)?$/,'Fio dental','un'],
+    [/^halls(?: .+)?$/,'Halls','un'],
+    [/^(?:limp(?:ador|eza)?(?: perf(?:umado)?)?|limpa) coala(?: .+)?$/,'Limp Coala','un'],
+    [/^lustra moveis(?: .+)?$/,'Lustra móveis','un'],
+    [/^mac(?:a)?rrao(?: .+)?$/,'Macarrão','un'],
+    [/^massa (?:p\/|para|pra|de) lasanha(?: .+)?$/,'Massa para lasanha','un'],
+    [/^leite cond(?:ensado)?(?: .+)?$/,'Leite condensado','un'],
+    [/^mistura lactea leite cond(?:ensado)?(?: .+)?$/,'Mistura láctea','un'],
+    [/^molho de tomate(?: .+)?$/,'Molho de tomate','un'],
+    [/^vinagre(?: .+)?$/,'Vinagre','un'],
+    [/^biscoito(?: .+)?$/,'Biscoito','un'],
+    [/^bolachas?(?: .+)?$/,'Bolacha','un'],
+    [/^wafer(?: .+)?$/,'Wafer','un'],
+    [/^passatempo(?: recheado)?(?: .+)?$/,'Passatempo recheado','un'],
+    [/^milho verde(?: .+)?$/,'Milho verde','lata'],
+    [/^carne moida(?: .+)?$/,'Carne moída','un'],
+    [/^(?:(?:file (?:de )?)?peito de frango|file de peito)(?: .+)?$/,'Filé de peito de frango','un'],
+    [/^coxa de frango(?: .+)?$/,'Coxa de frango','un'],
+    [/^coxinha da asa(?: .+)?$/,'Coxinha da asa','un'],
+    [/^hamburguer(?: .+)?$|^hamburger(?: .+)?$/,'Hambúrguer','un'],
+    [/^linguica de frango(?: .+)?$/,'Linguiça de frango','un'],
+    [/^linguica toscana(?: .+)?$/,'Linguiça toscana','un'],
+    [/^lombo suino(?: .+)?$/,'Lombo suíno','un'],
+    [/^oregano(?: .+)?$/,'Orégano','un'],
+    [/^cebolas?(?: (?:brancas?|amarelas?|roxas?))?$/,'Cebola','valor'],
+    [/^alhos?$/,'Alho','valor'],
+    [/^piment(?:ao|oes)(?: .+)?$/,'Pimentão','valor'],
+    [/^calabresa(?: .+)?$|^linguica calabresa(?: .+)?$/,'Calabresa','valor'],
+    [/^presunto(?: .+)?$/,'Presunto','valor'],
+    [/^queijo(?: .+)?$/,'Queijo','valor'],
+    [/^lim(?:ao|oes)(?: .+)?$/,'Limão','valor'],
+    [/^batata palha(?: .+)?$/,'Batata palha','pct'],
+    [/^creme de leite(?: .+)?$/,'Creme de leite','cx'],
+    [/^miojo(?: .+)?$/,'Miojo','un'],
+    [/^papel toalha(?: .+)?$/,'Papel toalha','pct'],
+    [/^requ[e]?ijao(?: .+)?$/,'Requeijão','un'],
+    [/^sabonete(?: .+)?$/,'Sabonete','un'],
+    [/^tang(?: .+)?$/,'Tang','un']
   ];
   function normalizeReportProduct(item){
     const original=String(item.name||'').trim();
@@ -460,21 +496,55 @@
         if(nameText===productNameKey(original))name=original.charAt(0).toLocaleUpperCase('pt-BR')+original.slice(1);
       }
     }
-    const supplyRule=SUPPLY_PACKAGE_RULES.find(([rule])=>rule.test(nameText));
+    const policyKey=override?productNameKey(override):nameText;
+    const supplyRule=SUPPLY_PACKAGE_RULES.find(([rule])=>rule.test(policyKey))||
+      SUPPLY_PACKAGE_RULES.find(([rule])=>rule.test(nameText));
     if(supplyRule){
-      const [,canonical,legacyUnit]=supplyRule;
+      const [,canonical,displayUnit]=supplyRule;
       if(!override)name=canonical;
-      if(!explicitUnit){
-        if(legacyUnit==='kg'){
-          // Peso explícito no nome tem prioridade; legado de filé sem peso = 1 kg.
-          if(unit!==legacyUnit){qty=item.qty;unit=legacyUnit;}
-        }else{qty=item.qty;unit=legacyUnit;}
+      if(displayUnit==='valor'){
+        qty=0;unit='';
+      }else if(displayUnit==='kg'||displayUnit==='L'){
+        if(unit!==displayUnit){
+          // Apenas o feijão legado foi confirmado como 1 kg por unidade.
+          if(displayUnit==='kg'&&canonical==='Feijão'&&!explicitUnit&&matches.length===0&&!ambiguous){
+            qty=item.qty;unit='kg';
+          }else{qty=0;unit='';}
+        }
+      }else{
+        if(!explicitUnit||explicitUnit==='un'||explicitUnit==='pct'){
+          qty=item.qty;unit=displayUnit;
+        }else{
+          // Se o cadastro informa peso/volume total, só conte embalagens
+          // quando o tamanho de cada uma estiver identificado no nome.
+          const [total,totalUnit]=normalizeProductAmount(item.qty,explicitUnit);
+          const [size,sizeUnit]=packageQty===null?[0,'']:normalizeProductAmount(packageQty,packageUnit);
+          const count=size>0&&totalUnit===sizeUnit?total/size:0;
+          if(count>0&&Math.abs(count-Math.round(count))<1e-8){qty=Math.round(count);unit=displayUnit;}
+          else{qty=0;unit='';}
+        }
       }
     }
-    if(!override&&/^cartela de ovos?$/.test(text)){
-      name='Ovos';if(!explicitUnit){qty=item.qty;unit='cartela';}
-    }else if(!override&&/^ovos?$/.test(nameText)&&packageUnit==='un'&&packageQty===12&&!explicitUnit){
-      name='Ovos';qty=item.qty;unit='pct12';
+    const eggText=productNameKey(override||original);
+    if(/^(?:cartela(?:s)? de ovos?|ovos?(?: .+)?|(?:meia )?duzia de ovos?)$/.test(eggText)){
+      if(!override)name='Ovos';
+      if(/\bcartelas?\b/.test(eggText)&&(!explicitUnit||explicitUnit==='un'||explicitUnit==='pct')){
+        qty=item.qty;unit='cartela';
+      }else if(explicitUnit==='dz'){
+        qty=item.qty;unit='dz';
+      }else if(!explicitUnit||explicitUnit==='un'||explicitUnit==='pct'){
+        if(/\bmeia duzia\b/.test(eggText)){qty=item.qty;unit='meiaDz';}
+        else if(/\bduzia\b/.test(eggText)&&packageQty===null){qty=item.qty;unit='dz';}
+        else if(packageQty!==null&&(packageUnit==='un'||packageUnit==='dz')){
+          const eggs=packageQty*(packageUnit==='dz'?12:1);
+          if(eggs===6){qty=item.qty;unit='meiaDz';}
+          else if(eggs%12===0){qty=item.qty*eggs/12;unit='dz';}
+          else{qty=0;unit='';}
+        }else if(explicitUnit==='un'&&item.qty%6===0){
+          if(item.qty%12===0){qty=item.qty/12;unit='dz';}
+          else{qty=item.qty/6;unit='meiaDz';}
+        }else{qty=0;unit='';}
+      }else{qty=0;unit='';}
     }
     // Padrão confirmado pela família: registros antigos "Arroz" e
     // "Arroz Faccio", sem medida nem tamanho no nome, valem 1 kg por unidade.
@@ -556,7 +626,8 @@
     return {products:[...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'})||a.category.localeCompare(b.category,'pt-BR'))};
   }
   function supplyMonthlyText(product){
-    const measured=product.parts.filter(p=>p.unit).sort((a,b)=> (a.unit==='cartela'?-1:0)-(b.unit==='cartela'?-1:0)),unmeasured=product.parts.filter(p=>!p.unit);
+    const order=['cartela','dz','meiaDz'];
+    const measured=product.parts.filter(p=>p.unit).sort((a,b)=>order.indexOf(a.unit)-order.indexOf(b.unit)),unmeasured=product.parts.filter(p=>!p.unit);
     const parts=measured.map(p=>supplyQty(p.qty,p.unit));
     if(unmeasured.length){
       const value=unmeasured.reduce((sum,p)=>sum+p.cents,0);
@@ -1057,7 +1128,9 @@
     if(unit==='pct')return displayQty(qty)+(qty===1?' pacote':' pacotes');
     if(unit==='cx')return displayQty(qty)+(qty===1?' caixinha':' caixinhas');
     if(unit==='cartela')return displayQty(qty)+(qty===1?' cartela':' cartelas');
-    if(unit==='pct12')return displayQty(qty)+(qty===1?' pacote de 12 unidades':' pacotes de 12 unidades');
+    if(unit==='lata')return displayQty(qty)+(qty===1?' lata':' latas');
+    if(unit==='dz')return displayQty(qty)+(qty===1?' dúzia':' dúzias');
+    if(unit==='meiaDz')return qty===1?'meia dúzia':displayQty(qty)+' meias dúzias';
     return displayQty(qty)+' '+unit;
   }
   function renderMonthlySupply(){
@@ -1079,7 +1152,7 @@
         source.append(createCell('span',dateLabel(purchase.date)+' — '+purchase.original));
       }
       if(p.quantityCorrection)source.append(createCell('small','Quantidade ajustada conforme informação da família: '+supplyQty(p.quantityCorrection.to,p.quantityCorrection.unit)+' (registros somam '+supplyQty(p.quantityCorrection.from,p.quantityCorrection.unit)+'). Valores e histórico preservados.'));
-      if(p.parts.some(part=>!part.unit))source.append(createCell('small','Compras sem medida: '+money(p.parts.filter(part=>!part.unit).reduce((sum,part)=>sum+part.cents,0))+' · valor efetivamente registrado.'));
+      if(p.parts.some(part=>!part.unit))source.append(createCell('small','Compras exibidas por valor: '+money(p.parts.filter(part=>!part.unit).reduce((sum,part)=>sum+part.cents,0))+' · valor efetivamente registrado.'));
       if(p.assumedRiceCount)source.append(createCell('small',displayQty(p.assumedRiceQty)+' kg de '+p.assumedRiceCount+' registro(s) antigo(s) sem medida, pelo padrão de 1 kg por unidade de arroz.'));
       detail.append(summary,source);name.append(detail,createCell('small',p.category));
       if(p.assumedRiceCount)name.append(createCell('small','Inclui '+displayQty(p.assumedRiceQty)+' kg pelo padrão de 1 kg/un.'));
@@ -1114,7 +1187,7 @@
     for(const e of snapshot.unlinked){const tr=createCell('tr');tr.append(createCell('td',e.description),createCell('td',reportCategoryOf(e.category)),createCell('td',dateLabel(e.due)),createCell('td',money(e.cents)));without.append(tr);}
     const unlinkedTotal=snapshot.unlinked.reduce((s,e)=>s+e.cents,0);
     $('#reportCoverage').textContent=(!shoppingDataReady?'Atenção: detalhes de compras ainda não carregados ou indisponíveis. ':'')+'Produtos detalhados: '+money(snapshot.detail)+' · Despesas sem detalhamento: '+money(unlinkedTotal)+(snapshot.mismatch?' · Atenção: '+snapshot.mismatch+' compra(s) com divergência entre os produtos e a despesa vinculada; o total financeiro usa a despesa.':'');
-    $('#reportUnitsNote').textContent=snapshot.unknown?snapshot.unknown+ ' item(ns) sem medida física identificada. O abastecimento mensal mostra o valor pago nesses casos; não são estimados kg ou litros.':'Nomes equivalentes e medidas compatíveis são consolidados. A medida cadastrada tem prioridade sobre a escrita no nome.';
+    $('#reportUnitsNote').textContent=snapshot.unknown?snapshot.unknown+ ' item(ns) exibidos por valor pago, conforme a regra do produto ou por falta de medida identificada.':'Nomes equivalentes são consolidados conforme a unidade de exibição de cada produto.';
   }
   function render(){
     $('#monthLabel').textContent=monthLabel(month);$('#summaryMonth').textContent=monthLabel(month);
