@@ -409,6 +409,7 @@
   // Unidades de abastecimento para produtos cujo peso na embalagem não
   // representa a unidade de compra. Aplicado apenas sem medida cadastrada.
   const SUPPLY_PACKAGE_RULES=[
+    [/^feijao(?: rajado| preto)?$/,'Feijão','kg'],
     [/^batata palha(?: elma chi(?:ps)?)?$/,'Batata palha','pct'],
     [/^creme de leite(?: mococa)?$/,'Creme de leite','cx'],
     [/^file (?:de )?peito de frango$/,'Filé de peito de frango','kg'],
