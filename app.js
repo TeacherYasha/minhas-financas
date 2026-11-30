@@ -410,6 +410,11 @@
   // kg/L = medida física, un/pct/cx/lata = contagem de embalagens,
   // valor = somente o subtotal financeiro.
   const SUPPLY_PACKAGE_RULES=[
+    [/^alho frito(?: .+)?$/,'Alho frito','un'],
+    [/^desengordurante(?: .+)?$/,'Desengordurante','un'],
+    [/^desodorante(?: .+)?$/,'Desodorante','un'],
+    [/^shampoo(?: .+)?$/,'Shampoo','un'],
+    [/^tortinha(?:s)? marilan(?: .+)?$/,'Tortinha Marilan','un'],
     [/^leite(?: (?:liquido|integral|desnatado|semidesnatado|semi desnatado|uht|longa vida|piracanjuba|italac|itambe|betania|ninho|tirol|parmalat|lacta|nilza|eleg[e]?|jussara))*$/,'Leite','L'],
     [/^arroz integral(?: (?:camil|tio joao|faccio|urbano|prato fino))*$/,'Arroz integral','kg'],
     [/^arroz(?: (?:branco|agulhinha|parboilizado|tipo [12]|faccio|camil|prato fino|tio joao|pilecco|urbano|solito|broto legal|namorado|pop|primor))*$/,'Arroz','kg'],
