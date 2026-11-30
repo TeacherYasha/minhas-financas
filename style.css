@@ -653,3 +653,32 @@ body{background:var(--bg);color:var(--text)}
 @media(max-width:700px){.supply-group-grid{grid-template-columns:1fr;gap:10px}.supply-group-head{padding:10px 12px}.supply-group-item>summary{font-size:13px;padding:9px 0}.supply-group-item .supply-current-qty{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.supply-group-item>summary::before{transition:none}}
 @media print{.supply-group-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.supply-group-panel{break-inside:avoid}.supply-group-head{padding:7px 9px}.supply-group-item>summary{padding:5px 0;font-size:11px}.supply-group-item .supply-current-qty{font-size:11px}}
+
+
+/* Exportação exclusiva das compras de mercado */
+.market-export-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.market-export-actions button{font-size:13px;min-height:40px;padding:9px 13px;border-radius:8px;cursor:pointer;font-weight:600}
+.market-export-actions .market-csv{color:var(--accent);background:var(--panel);border:1px solid var(--border)}
+.market-export-actions .market-csv:hover{background:var(--surface-soft)}
+.market-export-note{font-size:11px;color:var(--muted);width:100%;text-align:right}
+.market-print-sheet{display:none}
+@media(max-width:700px){.market-export-actions{width:100%}.market-export-actions button{flex:1}.market-export-note{text-align:left}}
+@media print{
+  .market-export-actions{display:none!important}
+  body.market-only-print> :not(#marketPrintSheet){display:none!important}
+  body.market-only-print #marketPrintSheet{display:block!important;font-family:Arial,sans-serif;color:#29342c;background:#fff;font-size:10pt}
+  .market-print-header{border-bottom:2px solid #506647;padding:0 0 10px;margin-bottom:12px}
+  .market-print-header small{font-size:9pt;color:#506647;letter-spacing:.08em;font-weight:bold}
+  .market-print-header h1{font-size:20pt;margin:5px 0}
+  .market-print-header p{font-size:10pt;color:#626a5e;margin:0}
+  .market-print-grid{display:block;column-count:2;column-gap:12px}
+  .market-print-group{display:inline-block;width:100%;break-inside:avoid;margin:0 0 10px;border:1px solid #dcded4;border-radius:6px;box-sizing:border-box;vertical-align:top}
+  .market-print-group h2{font-size:11pt;margin:0;padding:7px 9px;background:#e9ede4;color:#43583d;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .market-print-group table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}
+  .market-print-group td{padding:5px 8px;border-bottom:1px solid #e3e5df;overflow-wrap:anywhere;font-size:9pt;vertical-align:top}
+  .market-print-group td:first-child{width:61%}
+  .market-print-group td:last-child{text-align:right;color:#43583d;font-weight:700}
+  .market-print-group tr:last-child td{border-bottom:0}
+  .market-print-group td small{display:block;font-size:7pt;color:#626a5e;font-weight:400;margin-top:3px}
+  .market-print-foot{font-size:8pt;color:#626a5e;margin:10px 0}
+}
