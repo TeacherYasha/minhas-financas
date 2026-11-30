@@ -409,6 +409,7 @@
   // Unidades de abastecimento para produtos cujo peso na embalagem não
   // representa a unidade de compra. Aplicado apenas sem medida cadastrada.
   const SUPPLY_PACKAGE_RULES=[
+    [/^leite(?: integral| desnatado| semidesnatado| liquido| uht)?$/,'Leite','L'],
     [/^feijao(?: rajado| preto)?$/,'Feijão','kg'],
     [/^batata palha(?: elma chi(?:ps)?)?$/,'Batata palha','pct'],
     [/^creme de leite(?: mococa)?$/,'Creme de leite','cx'],
@@ -464,9 +465,9 @@
       const [,canonical,legacyUnit]=supplyRule;
       if(!override)name=canonical;
       if(!explicitUnit){
-        if(legacyUnit==='kg'){
+        if(legacyUnit==='kg'||legacyUnit==='L'){
           // Peso explícito no nome tem prioridade; legado de filé sem peso = 1 kg.
-          if(unit!=='kg'){qty=item.qty;unit='kg';}
+          if(unit!==legacyUnit){qty=item.qty;unit=legacyUnit;}
         }else{qty=item.qty;unit=legacyUnit;}
       }
     }
@@ -546,7 +547,7 @@
     if(selectedMonth==='2026-11'){
       for(const g of grouped.values()){
         if(g.category!=='Mercado e cozinha')continue;
-        const correction=({'batata palha':{unit:'pct',from:3,to:2},'creme de leite':{unit:'cx',from:6,to:4}})[productNameKey(g.name)];
+        const correction=({'batata palha':{unit:'pct',from:3,to:2},'creme de leite':{unit:'cx',from:6,to:4},'leite':{unit:'L',from:4,to:2}})[productNameKey(g.name)];
         if(correction&&g.parts.length===1&&g.parts[0].unit===correction.unit&&g.parts[0].qty===correction.from){
           g.quantityCorrection={...correction};g.parts[0].qty=correction.to;
         }
