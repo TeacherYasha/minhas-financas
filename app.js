@@ -409,7 +409,6 @@
   // Unidades de abastecimento para produtos cujo peso na embalagem não
   // representa a unidade de compra. Aplicado apenas sem medida cadastrada.
   const SUPPLY_PACKAGE_RULES=[
-    [/^leite(?: integral| desnatado| semidesnatado| liquido| uht)?$/,'Leite','L'],
     [/^feijao(?: rajado| preto)?$/,'Feijão','kg'],
     [/^batata palha(?: elma chi(?:ps)?)?$/,'Batata palha','pct'],
     [/^creme de leite(?: mococa)?$/,'Creme de leite','cx'],
@@ -444,9 +443,10 @@
     }
     const explicitUnit=normalizeUnit(item.unit);
     let [qty,unit]=normalizeProductAmount(item.qty,explicitUnit);
-    // A medida cadastrada tem prioridade; texto só completa pacotes/unidades
-    // ou um registro legado de uma única unidade sem medida.
-    if(packageQty!==null&&((!explicitUnit&&item.qty===1)||explicitUnit==='pct'||(explicitUnit==='un'&&packageUnit!=='un'))){
+    // A medida física cadastrada tem prioridade. Se não houver unidade
+    // cadastrada, a quantidade representa embalagens do tamanho indicado no nome.
+    // Ex.: 3 unidades de leite 1 L = 3 L; 2 embalagens de 500 g = 1 kg.
+    if(packageQty!==null&&(!explicitUnit||explicitUnit==='pct'||(explicitUnit==='un'&&packageUnit!=='un'))){
       [qty,unit]=normalizeProductAmount(item.qty*packageQty,packageUnit);
     }
     let name=override;
@@ -465,7 +465,7 @@
       const [,canonical,legacyUnit]=supplyRule;
       if(!override)name=canonical;
       if(!explicitUnit){
-        if(legacyUnit==='kg'||legacyUnit==='L'){
+        if(legacyUnit==='kg'){
           // Peso explícito no nome tem prioridade; legado de filé sem peso = 1 kg.
           if(unit!==legacyUnit){qty=item.qty;unit=legacyUnit;}
         }else{qty=item.qty;unit=legacyUnit;}
@@ -547,7 +547,7 @@
     if(selectedMonth==='2026-11'){
       for(const g of grouped.values()){
         if(g.category!=='Mercado e cozinha')continue;
-        const correction=({'batata palha':{unit:'pct',from:3,to:2},'creme de leite':{unit:'cx',from:6,to:4},'leite':{unit:'L',from:4,to:2}})[productNameKey(g.name)];
+        const correction=({'batata palha':{unit:'pct',from:3,to:2},'creme de leite':{unit:'cx',from:6,to:4}})[productNameKey(g.name)];
         if(correction&&g.parts.length===1&&g.parts[0].unit===correction.unit&&g.parts[0].qty===correction.from){
           g.quantityCorrection={...correction};g.parts[0].qty=correction.to;
         }
