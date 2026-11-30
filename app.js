@@ -416,6 +416,21 @@
     [/^feijao(?: (?:carioca|carioquinha|preto|rajado|tipo [12]|kicaldo|camil|caldao|namorado|broto legal|solito|urbano))*$/,'Feijão','kg'],
     [/^acucar(?: (?:cristal|refinado|uniao|da barra|caravelas|guarani|alto alegre))*$/,'Açúcar','kg'],
     [/^(?:farinha de )?trigo(?: (?:dona benta|rosa branca|finna|sol|venturelli))*$/,'Trigo','kg'],
+    [/^achocolatado(?: .+)?$/,'Achocolatado','un'],
+    [/^agua oxigenada(?: .+)?$/,'Água oxigenada','un'],
+    [/^alcoo(?:l)? nobre(?: .+)?$/,'Álcool Nobre','un'],
+    [/^algodao(?: .+)?$/,'Algodão','cx'],
+    [/^bicarbonato de sodio(?: .+)?$/,'Bicarbonato de sódio','un'],
+    [/^chocolate(?: .+)?$/,'Chocolate','un'],
+    [/^moeda de chocolate(?: .+)?$/,'Moeda de chocolate','un'],
+    [/^coador de cafe(?: .+)?$/,'Coador de café','un'],
+    [/^copos? descartave(?:l|is)(?: .+)?$/,'Copo descartável','un'],
+    [/^cup (?:noodels|noodles|noodle)(?: .+)?$/,'Cup Noodles','un'],
+    [/^farinha(?: .+)?$/,'Farinha','un'],
+    [/^flocao(?: .+)?$/,'Flocão','un'],
+    [/^(?:folhas? de )?louro(?: .+)?$/,'Louro','un'],
+    [/^lava[ -]?roupas?(?: .+)?$/,'Lava-roupas','L'],
+    [/^po descolorante(?: .+)?$/,'Pó descolorante','un'],
     [/^cafe(?: .+)?$/,'Café','pct'],
     [/^oleo de girassol(?: .+)?$/,'Óleo de girassol','un'],
     [/^oleo(?: (?:de soja|soja|liza|soya|sadia|cocamar|abc|salada|coamo))*$/,'Óleo','un'],
@@ -509,6 +524,9 @@
           // Apenas o feijão legado foi confirmado como 1 kg por unidade.
           if(displayUnit==='kg'&&canonical==='Feijão'&&!explicitUnit&&matches.length===0&&!ambiguous){
             qty=item.qty;unit='kg';
+          }else if(displayUnit==='L'&&canonical==='Lava-roupas'&&(!explicitUnit||explicitUnit==='un'||explicitUnit==='pct')&&matches.length===0&&!ambiguous&&/^lava roupa liq qualybrill$/.test(text)){
+            // Embalagem de 1 L confirmada pela família para este produto legado.
+            qty=item.qty;unit='L';
           }else{qty=0;unit='';}
         }
       }else{
